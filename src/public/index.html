@@ -1,0 +1,3618 @@
+<!doctype html>
+<html lang="pt-BR" class="scroll-smooth dark">
+    <head>
+        <script>
+            (function () {
+                function tuneImage(img) {
+                    try {
+                        img.loading = "lazy";
+                        img.decoding = "async";
+                        img.fetchPriority = "low";
+                    } catch (_) {}
+                }
+                function tuneAllImages() {
+                    document.querySelectorAll("img").forEach(tuneImage);
+                }
+                if (document.readyState === "loading") {
+                    document.addEventListener(
+                        "DOMContentLoaded",
+                        tuneAllImages,
+                        { once: true },
+                    );
+                } else {
+                    tuneAllImages();
+                }
+            })();
+        </script>
+
+        <script>
+            (function () {
+                const OriginalIntersectionObserver =
+                    window.IntersectionObserver;
+                if (!OriginalIntersectionObserver) return;
+                window.__editor_force_intersection_enabled = true;
+                function shouldForceIntersection() {
+                    return window.__editor_force_intersection_enabled === true;
+                }
+                window.IntersectionObserver = function (callback, options) {
+                    const observer = new OriginalIntersectionObserver(function (
+                        entries,
+                        obs,
+                    ) {
+                        if (!shouldForceIntersection()) {
+                            callback(entries, obs);
+                            return;
+                        }
+                        // Force all entries to appear as intersecting
+                        const modifiedEntries = entries.map((entry) => ({
+                            target: entry.target,
+                            isIntersecting: true,
+                            intersectionRatio: 1,
+                            boundingClientRect: entry.boundingClientRect,
+                            intersectionRect: entry.intersectionRect,
+                            rootBounds: entry.rootBounds,
+                            time: entry.time,
+                        }));
+                        callback(modifiedEntries, obs);
+                    }, options);
+
+                    // Also immediately trigger for any observed element
+                    const originalObserve = observer.observe.bind(observer);
+                    observer.observe = function (target) {
+                        originalObserve(target);
+                        // Trigger callback immediately with the element as intersecting
+                        setTimeout(() => {
+                            if (!shouldForceIntersection()) return;
+                            callback(
+                                [
+                                    {
+                                        target: target,
+                                        isIntersecting: true,
+                                        intersectionRatio: 1,
+                                        boundingClientRect:
+                                            target.getBoundingClientRect(),
+                                        intersectionRect:
+                                            target.getBoundingClientRect(),
+                                        rootBounds: null,
+                                        time: performance.now(),
+                                    },
+                                ],
+                                observer,
+                            );
+                        }, 0);
+                    };
+
+                    return observer;
+                };
+                window.IntersectionObserver.prototype =
+                    OriginalIntersectionObserver.prototype;
+            })();
+        </script>
+
+        <script>
+            (function () {
+                function hasTailwindScript() {
+                    return !!document.querySelector(
+                        'script[src*="cdn.tailwindcss.com"], script[src*="@tailwindcss/browser"]',
+                    );
+                }
+                function hasTailwindConfig() {
+                    return /tailwind\s*\.\s*config/i.test(
+                        document.documentElement.innerHTML,
+                    );
+                }
+                function hasLikelyTailwindClasses() {
+                    var matches = 0;
+                    var classAttrs = document.querySelectorAll("[class]");
+                    for (var i = 0; i < classAttrs.length; i++) {
+                        var tokens = String(
+                            classAttrs[i].getAttribute("class") || "",
+                        ).split(/\s+/);
+                        for (var j = 0; j < tokens.length; j++) {
+                            var token = tokens[j]
+                                .split(":")
+                                .pop()
+                                .replace(/^!/, "");
+                            if (
+                                /^(flex|grid|block|inline-block|inline-flex|hidden|relative|absolute|fixed|sticky|container|sr-only|antialiased|isolate)$/.test(
+                                    token,
+                                ) ||
+                                /^-?(m|p)([trblxy])?-(\d|px|auto|\[)/.test(
+                                    token,
+                                ) ||
+                                /^(text|bg|border|rounded|shadow|ring|divide|outline|decoration|underline|font|leading|tracking|w|h|min-w|max-w|min-h|max-h|size|z|top|right|bottom|left|inset|translate|scale|rotate|skew|origin|opacity|overflow|object|aspect|gap|space|items|justify|content|self|place|col|row|order|duration|delay|ease|animate|backdrop|blur|brightness|contrast|drop-shadow|grayscale|hue-rotate|invert|saturate|sepia|from|via|to|prose)-/.test(
+                                    token,
+                                )
+                            ) {
+                                matches++;
+                                if (matches >= 3) return true;
+                            }
+                        }
+                    }
+                    return false;
+                }
+                function ensureTailwind() {
+                    if (
+                        hasTailwindScript() ||
+                        document.getElementById("__editor_tailwind_fallback")
+                    )
+                        return;
+                    if (!hasTailwindConfig() && !hasLikelyTailwindClasses())
+                        return;
+                    var script = document.createElement("script");
+                    script.id = "__editor_tailwind_fallback";
+                    script.src = "https://cdn.tailwindcss.com";
+                    document.head.appendChild(script);
+                }
+                if (document.readyState === "loading") {
+                    document.addEventListener(
+                        "DOMContentLoaded",
+                        ensureTailwind,
+                        { once: true },
+                    );
+                } else {
+                    ensureTailwind();
+                }
+            })();
+        </script>
+
+        <script>
+            (function () {
+                // console.log("[Iframe] Script injected and running");
+                document.addEventListener(
+                    "error",
+                    function (e) {
+                        // console.log("[Iframe] Error event captured:", e);
+                        if (e.target && e.target.tagName) {
+                            // console.log("[Iframe] Target tag:", e.target.tagName);
+                        }
+
+                        if (
+                            e.target &&
+                            e.target.tagName.toLowerCase() === "img"
+                        ) {
+                            // console.log("[Iframe] Image error detected:", e.target.src);
+                            const img = e.target;
+                            const alt = img.alt;
+                            if (alt && !img.dataset.retried) {
+                                // console.log("[Iframe] Posting IMAGE_ERROR for:", alt);
+                                img.dataset.retried = "true";
+                                window.parent.postMessage(
+                                    {
+                                        type: "IMAGE_ERROR",
+                                        pageId: "be99486d-fea3-4da5-9b18-c1b4d246b71c",
+                                        alt: alt,
+                                        src: img.src,
+                                    },
+                                    "*",
+                                );
+                            } else {
+                                // console.log("[Iframe] Skipping IMAGE_ERROR (no alt or already retried):", { alt, retried: img.dataset.retried });
+                            }
+                        }
+                    },
+                    true,
+                );
+
+                window.addEventListener("message", function (e) {
+                    if (e.data?.type === "IMAGE_REPLACED" && e.data?.newSrc) {
+                        // console.log("[Iframe] Received IMAGE_REPLACED:", e.data);
+                        const images = document.getElementsByTagName("img");
+                        for (let img of images) {
+                            if (
+                                img.src === e.data.originalSrc ||
+                                (img.dataset.retried === "true" &&
+                                    !img.complete)
+                            ) {
+                                // Stash the original src so the stream-end
+                                // body-innerHTML swap can replay this rewrite
+                                // onto the freshly-parsed <img> nodes. Without
+                                // this, the swap drops our Serper-replaced src
+                                // and the image re-requests on parse, causing
+                                // duplicate Serper calls and visible flicker.
+                                if (!img.dataset.originalSrc) {
+                                    img.dataset.originalSrc =
+                                        e.data.originalSrc;
+                                }
+                                img.src = e.data.newSrc;
+                            }
+                        }
+                    }
+                });
+            })();
+        </script>
+
+        <script>
+            (function () {
+                window.__image_debug_v1 = true;
+                if (window.__tailwind_warn_suppressed) return;
+                window.__tailwind_warn_suppressed = true;
+                const originalWarn = console.warn;
+                console.warn = (...args) => {
+                    if (
+                        args[0] &&
+                        typeof args[0] === "string" &&
+                        args[0].includes("cdn.tailwindcss.com")
+                    ) {
+                        return;
+                    }
+                    originalWarn.apply(console, args);
+                };
+            })();
+        </script>
+        <script>
+            (function () {
+                // Removed Link Editing Interception
+            })();
+        </script>
+        <style>
+            .h-screen {
+                min-height: 800px !important;
+                height: auto !important;
+            }
+            .min-h-screen {
+                min-height: 800px !important;
+            }
+
+            html,
+            body {
+                min-height: 800px !important;
+                width: 100% !important;
+                overflow: auto !important;
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+            }
+            ::-webkit-scrollbar {
+                display: none;
+            }
+            .editor-link-hover {
+                outline: 2px solid #3b82f6 !important;
+                cursor: pointer !important;
+            }
+            /* Fix h-full in flex containers - use stretch instead of percentage */
+            .flex > .h-full {
+                height: auto !important;
+                align-self: stretch !important;
+                min-height: 0;
+            }
+            /* Fix fixed-positioned full-height sidebars */
+            /* Convert to absolute so height: 100% is relative to document, not viewport */
+            .fixed.h-full,
+            nav.fixed.h-full,
+            aside.fixed.h-full {
+                position: absolute !important;
+            }
+            /* Force visibility on scroll-animation hidden elements */
+            /* These override common patterns used by AOS, ScrollReveal, GSAP, and custom animations */
+            [style*="opacity: 0"],
+            [style*="opacity:0"] {
+                opacity: 1 !important;
+            }
+            [style*="clip-path: inset"],
+            [style*="clip-path:inset"] {
+                clip-path: none !important;
+            }
+            [style*="visibility: hidden"],
+            [style*="visibility:hidden"] {
+                visibility: visible !important;
+            }
+            /* AOS library data attributes */
+            [data-aos] {
+                opacity: 1 !important;
+                transform: none !important;
+                visibility: visible !important;
+            }
+            /* Common animation class patterns */
+            [class*="aos-"],
+            [class*="scroll-"],
+            [class*="reveal"],
+            [class*="fade-"],
+            [class*="slide-"] {
+                opacity: 1 !important;
+                transform: none !important;
+                clip-path: none !important;
+                visibility: visible !important;
+            }
+        </style>
+
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>PeakFPS | Otimização de PC para Gamers</title>
+        <meta
+            name="description"
+            content="Aumente seu FPS e reduza o input lag com apenas 1 clique. O software definitivo para gamers competitivos."
+        />
+
+        <!-- Fonts: Outfit for technical headers, Satoshi (via Fontshare) for readable premium body -->
+        <link
+            href="https://api.fontshare.com/v2/css?f[]=satoshi@300,400,500,700,900&amp;display=swap"
+            rel="stylesheet"
+        />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&amp;display=swap"
+            rel="stylesheet"
+        />
+
+        <!-- Icons -->
+        <script src="https://unpkg.com/@phosphor-icons/web"></script>
+        <style id="_goober">
+            .go1475592160 {
+                height: 0;
+            }
+            .go1671063245 {
+                height: auto;
+            }
+            .go1888806478 {
+                display: flex;
+                flex-wrap: wrap;
+                flex-grow: 1;
+            }
+            @media (min-width: 600px) {
+                .go1888806478 {
+                    flex-grow: initial;
+                    min-width: 288px;
+                }
+            }
+            .go167266335 {
+                background-color: #313131;
+                font-size: 0.875rem;
+                line-height: 1.43;
+                letter-spacing: 0.01071em;
+                color: #fff;
+                align-items: center;
+                padding: 6px 16px;
+                border-radius: 4px;
+                box-shadow:
+                    0px 3px 5px -1px rgba(0, 0, 0, 0.2),
+                    0px 6px 10px 0px rgba(0, 0, 0, 0.14),
+                    0px 1px 18px 0px rgba(0, 0, 0, 0.12);
+            }
+            .go3162094071 {
+                padding-left: 20px;
+            }
+            .go3844575157 {
+                background-color: #313131;
+            }
+            .go1725278324 {
+                background-color: #43a047;
+            }
+            .go3651055292 {
+                background-color: #d32f2f;
+            }
+            .go4215275574 {
+                background-color: #ff9800;
+            }
+            .go1930647212 {
+                background-color: #2196f3;
+            }
+            .go946087465 {
+                display: flex;
+                align-items: center;
+                padding: 8px 0;
+            }
+            .go703367398 {
+                display: flex;
+                align-items: center;
+                margin-left: auto;
+                padding-left: 16px;
+                margin-right: -8px;
+            }
+            .go3963613292 {
+                width: 100%;
+                position: relative;
+                transform: translateX(0);
+                top: 0;
+                right: 0;
+                bottom: 0;
+                left: 0;
+                min-width: 288px;
+            }
+            .go1141946668 {
+                box-sizing: border-box;
+                display: flex;
+                max-height: 100%;
+                position: fixed;
+                z-index: 1400;
+                height: auto;
+                width: auto;
+                transition:
+                    top 300ms ease 0ms,
+                    right 300ms ease 0ms,
+                    bottom 300ms ease 0ms,
+                    left 300ms ease 0ms,
+                    max-width 300ms ease 0ms;
+                pointer-events: none;
+                max-width: calc(100% - 40px);
+            }
+            .go1141946668 .notistack-CollapseWrapper {
+                padding: 6px 0px;
+                transition: padding 300ms ease 0ms;
+            }
+            @media (max-width: 599.95px) {
+                .go1141946668 {
+                    width: 100%;
+                    max-width: calc(100% - 32px);
+                }
+            }
+            .go3868796639 .notistack-CollapseWrapper {
+                padding: 2px 0px;
+            }
+            .go3118922589 {
+                top: 14px;
+                flex-direction: column;
+            }
+            .go1453831412 {
+                bottom: 14px;
+                flex-direction: column-reverse;
+            }
+            .go4027089540 {
+                left: 20px;
+            }
+            @media (min-width: 600px) {
+                .go4027089540 {
+                    align-items: flex-start;
+                }
+            }
+            @media (max-width: 599.95px) {
+                .go4027089540 {
+                    left: 16px;
+                }
+            }
+            .go2989568495 {
+                right: 20px;
+            }
+            @media (min-width: 600px) {
+                .go2989568495 {
+                    align-items: flex-end;
+                }
+            }
+            @media (max-width: 599.95px) {
+                .go2989568495 {
+                    right: 16px;
+                }
+            }
+            .go4034260886 {
+                left: 50%;
+                transform: translateX(-50%);
+            }
+            @media (min-width: 600px) {
+                .go4034260886 {
+                    align-items: center;
+                }
+            }
+        </style>
+        <link
+            rel="stylesheet"
+            type="text/css"
+            href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css"
+        />
+        <link
+            rel="stylesheet"
+            type="text/css"
+            href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/thin/style.css"
+        />
+        <link
+            rel="stylesheet"
+            type="text/css"
+            href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/light/style.css"
+        />
+        <link
+            rel="stylesheet"
+            type="text/css"
+            href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/bold/style.css"
+        />
+        <link
+            rel="stylesheet"
+            type="text/css"
+            href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/fill/style.css"
+        />
+        <link
+            rel="stylesheet"
+            type="text/css"
+            href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/duotone/style.css"
+        />
+
+        <!-- Tailwind CSS -->
+        <script src="https://cdn.tailwindcss.com"></script>
+        <script>
+            tailwind.config = {
+                darkMode: "class",
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ["Satoshi", "sans-serif"],
+                            display: ["Outfit", "sans-serif"],
+                        },
+                        colors: {
+                            zinc: {
+                                900: "#18181b",
+                                950: "#09090b", // Deep dark base
+                            },
+                            neon: {
+                                green: "#00FF66",
+                                blue: "#00F0FF",
+                            },
+                        },
+                        backgroundImage: {
+                            "grid-pattern":
+                                "linear-gradient(to right, #ffffff05 1px, transparent 1px), linear-gradient(to bottom, #ffffff05 1px, transparent 1px)",
+                            "gradient-radial":
+                                "radial-gradient(var(--tw-gradient-stops))",
+                        },
+                    },
+                },
+            };
+        </script>
+
+        <style>
+            /* CSS Variables & Advanced Tricks */
+            :root {
+                --neon-green: #00ff66;
+                --neon-blue: #00f0ff;
+            }
+
+            body {
+                background-color: #050505;
+                color: #e4e4e7;
+                overflow-x: hidden;
+                -webkit-font-smoothing: antialiased;
+            }
+
+            /* Ambient Glow Backgrounds */
+            .ambient-glow {
+                position: absolute;
+                border-radius: 50%;
+                filter: blur(120px);
+                z-index: -1;
+                opacity: 0.15;
+                pointer-events: none;
+            }
+
+            /* Glassmorphism Panels */
+            .glass-panel {
+                background: rgba(24, 24, 27, 0.4);
+                backdrop-filter: blur(16px);
+                -webkit-backdrop-filter: blur(16px);
+                border: 1px solid rgba(255, 255, 255, 0.05);
+                box-shadow:
+                    0 4px 30px rgba(0, 0, 0, 0.5),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            }
+
+            .glass-panel-interactive {
+                transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            }
+            .glass-panel-interactive:hover {
+                transform: translateY(-4px);
+                border-color: rgba(0, 255, 102, 0.3);
+                box-shadow:
+                    0 10px 40px rgba(0, 255, 102, 0.1),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            }
+
+            /* Text Gradients */
+            .text-gradient-green {
+                background: linear-gradient(
+                    135deg,
+                    #ffffff 0%,
+                    var(--neon-green) 100%
+                );
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                background-clip: text;
+            }
+
+            .text-gradient-cool {
+                background: linear-gradient(
+                    135deg,
+                    #ffffff 0%,
+                    var(--neon-blue) 100%
+                );
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                background-clip: text;
+            }
+
+            /* Animations */
+            @keyframes float {
+                0%,
+                100% {
+                    transform: translateY(0);
+                }
+                50% {
+                    transform: translateY(-10px);
+                }
+            }
+            .animate-float {
+                animation: float 6s ease-in-out infinite;
+            }
+
+            @keyframes pulse-glow {
+                0%,
+                100% {
+                    box-shadow: 0 0 0 0 rgba(0, 255, 102, 0.4);
+                }
+                50% {
+                    box-shadow: 0 0 20px 0 rgba(0, 255, 102, 0);
+                }
+            }
+            .btn-primary {
+                background: var(--neon-green);
+                color: #000;
+                transition: all 0.2s ease;
+            }
+            .btn-primary:hover {
+                background: #00e65c;
+                transform: scale(0.98);
+            }
+
+            /* Custom Scrollbar */
+            ::-webkit-scrollbar {
+                width: 8px;
+            }
+            ::-webkit-scrollbar-track {
+                background: #09090b;
+            }
+            ::-webkit-scrollbar-thumb {
+                background: #27272a;
+                border-radius: 4px;
+            }
+            ::-webkit-scrollbar-thumb:hover {
+                background: var(--neon-green);
+            }
+
+            /* Reveal Animation */
+            .reveal {
+                opacity: 0;
+                transform: translateY(30px);
+                transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            }
+            .reveal.active {
+                opacity: 1;
+                transform: translateY(0);
+            }
+
+            /* Progress Bar Animation */
+            @keyframes fillBar {
+                from {
+                    width: 0;
+                }
+                to {
+                    width: var(--target-width);
+                }
+            }
+            .progress-fill {
+                animation: fillBar 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+                animation-play-state: paused;
+            }
+            .reveal.active .progress-fill {
+                animation-play-state: running;
+            }
+
+            .mockup-grid {
+                background-size: 20px 20px;
+                background-image:
+                    linear-gradient(
+                        to right,
+                        rgba(255, 255, 255, 0.02) 1px,
+                        transparent 1px
+                    ),
+                    linear-gradient(
+                        to bottom,
+                        rgba(255, 255, 255, 0.02) 1px,
+                        transparent 1px
+                    );
+            }
+        </style>
+        <style>
+            *,
+            ::before,
+            ::after {
+                --tw-border-spacing-x: 0;
+                --tw-border-spacing-y: 0;
+                --tw-translate-x: 0;
+                --tw-translate-y: 0;
+                --tw-rotate: 0;
+                --tw-skew-x: 0;
+                --tw-skew-y: 0;
+                --tw-scale-x: 1;
+                --tw-scale-y: 1;
+                --tw-pan-x: ;
+                --tw-pan-y: ;
+                --tw-pinch-zoom: ;
+                --tw-scroll-snap-strictness: proximity;
+                --tw-gradient-from-position: ;
+                --tw-gradient-via-position: ;
+                --tw-gradient-to-position: ;
+                --tw-ordinal: ;
+                --tw-slashed-zero: ;
+                --tw-numeric-figure: ;
+                --tw-numeric-spacing: ;
+                --tw-numeric-fraction: ;
+                --tw-ring-inset: ;
+                --tw-ring-offset-width: 0px;
+                --tw-ring-offset-color: #fff;
+                --tw-ring-color: rgb(59 130 246 / 0.5);
+                --tw-ring-offset-shadow: 0 0 #0000;
+                --tw-ring-shadow: 0 0 #0000;
+                --tw-shadow: 0 0 #0000;
+                --tw-shadow-colored: 0 0 #0000;
+                --tw-blur: ;
+                --tw-brightness: ;
+                --tw-contrast: ;
+                --tw-grayscale: ;
+                --tw-hue-rotate: ;
+                --tw-invert: ;
+                --tw-saturate: ;
+                --tw-sepia: ;
+                --tw-drop-shadow: ;
+                --tw-backdrop-blur: ;
+                --tw-backdrop-brightness: ;
+                --tw-backdrop-contrast: ;
+                --tw-backdrop-grayscale: ;
+                --tw-backdrop-hue-rotate: ;
+                --tw-backdrop-invert: ;
+                --tw-backdrop-opacity: ;
+                --tw-backdrop-saturate: ;
+                --tw-backdrop-sepia: ;
+                --tw-contain-size: ;
+                --tw-contain-layout: ;
+                --tw-contain-paint: ;
+                --tw-contain-style: ;
+            }
+            ::backdrop {
+                --tw-border-spacing-x: 0;
+                --tw-border-spacing-y: 0;
+                --tw-translate-x: 0;
+                --tw-translate-y: 0;
+                --tw-rotate: 0;
+                --tw-skew-x: 0;
+                --tw-skew-y: 0;
+                --tw-scale-x: 1;
+                --tw-scale-y: 1;
+                --tw-pan-x: ;
+                --tw-pan-y: ;
+                --tw-pinch-zoom: ;
+                --tw-scroll-snap-strictness: proximity;
+                --tw-gradient-from-position: ;
+                --tw-gradient-via-position: ;
+                --tw-gradient-to-position: ;
+                --tw-ordinal: ;
+                --tw-slashed-zero: ;
+                --tw-numeric-figure: ;
+                --tw-numeric-spacing: ;
+                --tw-numeric-fraction: ;
+                --tw-ring-inset: ;
+                --tw-ring-offset-width: 0px;
+                --tw-ring-offset-color: #fff;
+                --tw-ring-color: rgb(59 130 246 / 0.5);
+                --tw-ring-offset-shadow: 0 0 #0000;
+                --tw-ring-shadow: 0 0 #0000;
+                --tw-shadow: 0 0 #0000;
+                --tw-shadow-colored: 0 0 #0000;
+                --tw-blur: ;
+                --tw-brightness: ;
+                --tw-contrast: ;
+                --tw-grayscale: ;
+                --tw-hue-rotate: ;
+                --tw-invert: ;
+                --tw-saturate: ;
+                --tw-sepia: ;
+                --tw-drop-shadow: ;
+                --tw-backdrop-blur: ;
+                --tw-backdrop-brightness: ;
+                --tw-backdrop-contrast: ;
+                --tw-backdrop-grayscale: ;
+                --tw-backdrop-hue-rotate: ;
+                --tw-backdrop-invert: ;
+                --tw-backdrop-opacity: ;
+                --tw-backdrop-saturate: ;
+                --tw-backdrop-sepia: ;
+                --tw-contain-size: ;
+                --tw-contain-layout: ;
+                --tw-contain-paint: ;
+                --tw-contain-style: ;
+            } /* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */
+            *,
+            ::after,
+            ::before {
+                box-sizing: border-box;
+                border-width: 0;
+                border-style: solid;
+                border-color: #e5e7eb;
+            }
+            ::after,
+            ::before {
+                --tw-content: "";
+            }
+            :host,
+            html {
+                line-height: 1.5;
+                -webkit-text-size-adjust: 100%;
+                -moz-tab-size: 4;
+                tab-size: 4;
+                font-family: Satoshi, sans-serif;
+                font-feature-settings: normal;
+                font-variation-settings: normal;
+                -webkit-tap-highlight-color: transparent;
+            }
+            body {
+                margin: 0;
+                line-height: inherit;
+            }
+            hr {
+                height: 0;
+                color: inherit;
+                border-top-width: 1px;
+            }
+            abbr:where([title]) {
+                -webkit-text-decoration: underline dotted;
+                text-decoration: underline dotted;
+            }
+            h1,
+            h2,
+            h3,
+            h4,
+            h5,
+            h6 {
+                font-size: inherit;
+                font-weight: inherit;
+            }
+            a {
+                color: inherit;
+                text-decoration: inherit;
+            }
+            b,
+            strong {
+                font-weight: bolder;
+            }
+            code,
+            kbd,
+            pre,
+            samp {
+                font-family:
+                    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+                    "Liberation Mono", "Courier New", monospace;
+                font-feature-settings: normal;
+                font-variation-settings: normal;
+                font-size: 1em;
+            }
+            small {
+                font-size: 80%;
+            }
+            sub,
+            sup {
+                font-size: 75%;
+                line-height: 0;
+                position: relative;
+                vertical-align: baseline;
+            }
+            sub {
+                bottom: -0.25em;
+            }
+            sup {
+                top: -0.5em;
+            }
+            table {
+                text-indent: 0;
+                border-color: inherit;
+                border-collapse: collapse;
+            }
+            button,
+            input,
+            optgroup,
+            select,
+            textarea {
+                font-family: inherit;
+                font-feature-settings: inherit;
+                font-variation-settings: inherit;
+                font-size: 100%;
+                font-weight: inherit;
+                line-height: inherit;
+                letter-spacing: inherit;
+                color: inherit;
+                margin: 0;
+                padding: 0;
+            }
+            button,
+            select {
+                text-transform: none;
+            }
+            button,
+            input:where([type="button"]),
+            input:where([type="reset"]),
+            input:where([type="submit"]) {
+                -webkit-appearance: button;
+                background-color: transparent;
+                background-image: none;
+            }
+            :-moz-focusring {
+                outline: auto;
+            }
+            :-moz-ui-invalid {
+                box-shadow: none;
+            }
+            progress {
+                vertical-align: baseline;
+            }
+            ::-webkit-inner-spin-button,
+            ::-webkit-outer-spin-button {
+                height: auto;
+            }
+            [type="search"] {
+                -webkit-appearance: textfield;
+                outline-offset: -2px;
+            }
+            ::-webkit-search-decoration {
+                -webkit-appearance: none;
+            }
+            ::-webkit-file-upload-button {
+                -webkit-appearance: button;
+                font: inherit;
+            }
+            summary {
+                display: list-item;
+            }
+            blockquote,
+            dd,
+            dl,
+            figure,
+            h1,
+            h2,
+            h3,
+            h4,
+            h5,
+            h6,
+            hr,
+            p,
+            pre {
+                margin: 0;
+            }
+            fieldset {
+                margin: 0;
+                padding: 0;
+            }
+            legend {
+                padding: 0;
+            }
+            menu,
+            ol,
+            ul {
+                list-style: none;
+                margin: 0;
+                padding: 0;
+            }
+            dialog {
+                padding: 0;
+            }
+            textarea {
+                resize: vertical;
+            }
+            input::placeholder,
+            textarea::placeholder {
+                opacity: 1;
+                color: #9ca3af;
+            }
+            [role="button"],
+            button {
+                cursor: pointer;
+            }
+            :disabled {
+                cursor: default;
+            }
+            audio,
+            canvas,
+            embed,
+            iframe,
+            img,
+            object,
+            svg,
+            video {
+                display: block;
+                vertical-align: middle;
+            }
+            img,
+            video {
+                max-width: 100%;
+                height: auto;
+            }
+            [hidden]:where(:not([hidden="until-found"])) {
+                display: none;
+            }
+            .pointer-events-none {
+                pointer-events: none;
+            }
+            .fixed {
+                position: fixed;
+            }
+            .absolute {
+                position: absolute;
+            }
+            .relative {
+                position: relative;
+            }
+            .inset-0 {
+                inset: 0px;
+            }
+            .-bottom-2 {
+                bottom: -0.5rem;
+            }
+            .-right-2 {
+                right: -0.5rem;
+            }
+            .-top-\[1px\] {
+                top: -1px;
+            }
+            .bottom-0 {
+                bottom: 0px;
+            }
+            .bottom-\[-300px\] {
+                bottom: -300px;
+            }
+            .left-0 {
+                left: 0px;
+            }
+            .left-1\/2 {
+                left: 50%;
+            }
+            .left-\[-200px\] {
+                left: -200px;
+            }
+            .left-\[20\%\] {
+                left: 20%;
+            }
+            .right-0 {
+                right: 0px;
+            }
+            .right-2 {
+                right: 0.5rem;
+            }
+            .right-\[-100px\] {
+                right: -100px;
+            }
+            .top-0 {
+                top: 0px;
+            }
+            .top-1\/2 {
+                top: 50%;
+            }
+            .top-12 {
+                top: 3rem;
+            }
+            .top-\[-200px\] {
+                top: -200px;
+            }
+            .top-\[40\%\] {
+                top: 40%;
+            }
+            .z-0 {
+                z-index: 0;
+            }
+            .z-10 {
+                z-index: 10;
+            }
+            .z-50 {
+                z-index: 50;
+            }
+            .z-\[-1\] {
+                z-index: -1;
+            }
+            .mx-auto {
+                margin-left: auto;
+                margin-right: auto;
+            }
+            .mb-1 {
+                margin-bottom: 0.25rem;
+            }
+            .mb-16 {
+                margin-bottom: 4rem;
+            }
+            .mb-2 {
+                margin-bottom: 0.5rem;
+            }
+            .mb-20 {
+                margin-bottom: 5rem;
+            }
+            .mb-4 {
+                margin-bottom: 1rem;
+            }
+            .mb-6 {
+                margin-bottom: 1.5rem;
+            }
+            .mb-8 {
+                margin-bottom: 2rem;
+            }
+            .mt-1 {
+                margin-top: 0.25rem;
+            }
+            .mt-2 {
+                margin-top: 0.5rem;
+            }
+            .mt-20 {
+                margin-top: 5rem;
+            }
+            .mt-3 {
+                margin-top: 0.75rem;
+            }
+            .mt-4 {
+                margin-top: 1rem;
+            }
+            .mt-8 {
+                margin-top: 2rem;
+            }
+            .flex {
+                display: flex;
+            }
+            .inline-flex {
+                display: inline-flex;
+            }
+            .grid {
+                display: grid;
+            }
+            .hidden {
+                display: none;
+            }
+            .h-1 {
+                height: 0.25rem;
+            }
+            .h-12 {
+                height: 3rem;
+            }
+            .h-16 {
+                height: 4rem;
+            }
+            .h-2 {
+                height: 0.5rem;
+            }
+            .h-24 {
+                height: 6rem;
+            }
+            .h-3 {
+                height: 0.75rem;
+            }
+            .h-4\/5 {
+                height: 80%;
+            }
+            .h-6 {
+                height: 1.5rem;
+            }
+            .h-64 {
+                height: 16rem;
+            }
+            .h-8 {
+                height: 2rem;
+            }
+            .h-\[15\%\] {
+                height: 15%;
+            }
+            .h-\[1px\] {
+                height: 1px;
+            }
+            .h-\[20\%\] {
+                height: 20%;
+            }
+            .h-\[500px\] {
+                height: 500px;
+            }
+            .h-\[600px\] {
+                height: 600px;
+            }
+            .h-\[70\%\] {
+                height: 70%;
+            }
+            .h-\[800px\] {
+                height: 800px;
+            }
+            .h-full {
+                height: 100%;
+            }
+            .h-px {
+                height: 1px;
+            }
+            .min-h-\[800px\] {
+                min-height: 800px;
+            }
+            .w-1\/2 {
+                width: 50%;
+            }
+            .w-1\/5 {
+                width: 20%;
+            }
+            .w-12 {
+                width: 3rem;
+            }
+            .w-16 {
+                width: 4rem;
+            }
+            .w-2 {
+                width: 0.5rem;
+            }
+            .w-24 {
+                width: 6rem;
+            }
+            .w-3 {
+                width: 0.75rem;
+            }
+            .w-6 {
+                width: 1.5rem;
+            }
+            .w-64 {
+                width: 16rem;
+            }
+            .w-8 {
+                width: 2rem;
+            }
+            .w-\[500px\] {
+                width: 500px;
+            }
+            .w-\[600px\] {
+                width: 600px;
+            }
+            .w-\[80\%\] {
+                width: 80%;
+            }
+            .w-\[800px\] {
+                width: 800px;
+            }
+            .w-fit {
+                width: -moz-fit-content;
+                width: fit-content;
+            }
+            .w-full {
+                width: 100%;
+            }
+            .w-px {
+                width: 1px;
+            }
+            .min-w-\[300px\] {
+                min-width: 300px;
+            }
+            .max-w-2xl {
+                max-width: 42rem;
+            }
+            .max-w-3xl {
+                max-width: 48rem;
+            }
+            .max-w-5xl {
+                max-width: 64rem;
+            }
+            .max-w-7xl {
+                max-width: 80rem;
+            }
+            .max-w-\[100\%\] {
+                max-width: 100%;
+            }
+            .max-w-\[50\%\] {
+                max-width: 50%;
+            }
+            .max-w-\[60\%\] {
+                max-width: 60%;
+            }
+            .max-w-\[600px\] {
+                max-width: 600px;
+            }
+            .max-w-\[90\%\] {
+                max-width: 90%;
+            }
+            .max-w-lg {
+                max-width: 32rem;
+            }
+            .max-w-md {
+                max-width: 28rem;
+            }
+            .max-w-sm {
+                max-width: 24rem;
+            }
+            .max-w-xl {
+                max-width: 36rem;
+            }
+            .flex-1 {
+                flex: 1 1 0%;
+            }
+            .origin-right {
+                transform-origin: right;
+            }
+            .-translate-x-1\/2 {
+                --tw-translate-x: -50%;
+                transform: translate(
+                        var(--tw-translate-x),
+                        var(--tw-translate-y)
+                    )
+                    rotate(var(--tw-rotate)) skewX(var(--tw-skew-x))
+                    skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x))
+                    scaleY(var(--tw-scale-y));
+            }
+            .-translate-y-1\/2 {
+                --tw-translate-y: -50%;
+                transform: translate(
+                        var(--tw-translate-x),
+                        var(--tw-translate-y)
+                    )
+                    rotate(var(--tw-rotate)) skewX(var(--tw-skew-x))
+                    skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x))
+                    scaleY(var(--tw-scale-y));
+            }
+            .animate-\[scroll_30s_linear_infinite\] {
+                animation: scroll 30s linear infinite;
+            }
+            @keyframes ping {
+                75%,
+                100% {
+                    transform: scale(2);
+                    opacity: 0;
+                }
+            }
+            .animate-ping {
+                animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
+            }
+            @keyframes pulse {
+                50% {
+                    opacity: 0.5;
+                }
+            }
+            .animate-pulse {
+                animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+            }
+            .auto-rows-\[300px\] {
+                grid-auto-rows: 300px;
+            }
+            .grid-cols-1 {
+                grid-template-columns: repeat(1, minmax(0, 1fr));
+            }
+            .grid-cols-2 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .grid-cols-\[100px_1fr\] {
+                grid-template-columns: 100px 1fr;
+            }
+            .flex-col {
+                flex-direction: column;
+            }
+            .items-start {
+                align-items: flex-start;
+            }
+            .items-end {
+                align-items: flex-end;
+            }
+            .items-center {
+                align-items: center;
+            }
+            .justify-center {
+                justify-content: center;
+            }
+            .justify-between {
+                justify-content: space-between;
+            }
+            .gap-1 {
+                gap: 0.25rem;
+            }
+            .gap-12 {
+                gap: 3rem;
+            }
+            .gap-2 {
+                gap: 0.5rem;
+            }
+            .gap-3 {
+                gap: 0.75rem;
+            }
+            .gap-4 {
+                gap: 1rem;
+            }
+            .gap-6 {
+                gap: 1.5rem;
+            }
+            .gap-8 {
+                gap: 2rem;
+            }
+            .overflow-hidden {
+                overflow: hidden;
+            }
+            .scroll-smooth {
+                scroll-behavior: smooth;
+            }
+            .whitespace-nowrap {
+                white-space: nowrap;
+            }
+            .rounded {
+                border-radius: 0.25rem;
+            }
+            .rounded-2xl {
+                border-radius: 1rem;
+            }
+            .rounded-3xl {
+                border-radius: 1.5rem;
+            }
+            .rounded-\[1\.8rem\] {
+                border-radius: 1.8rem;
+            }
+            .rounded-\[2rem\] {
+                border-radius: 2rem;
+            }
+            .rounded-full {
+                border-radius: 9999px;
+            }
+            .rounded-lg {
+                border-radius: 0.5rem;
+            }
+            .rounded-sm {
+                border-radius: 0.125rem;
+            }
+            .rounded-xl {
+                border-radius: 0.75rem;
+            }
+            .rounded-t-sm {
+                border-top-left-radius: 0.125rem;
+                border-top-right-radius: 0.125rem;
+            }
+            .border {
+                border-width: 1px;
+            }
+            .border-2 {
+                border-width: 2px;
+            }
+            .border-y {
+                border-top-width: 1px;
+                border-bottom-width: 1px;
+            }
+            .border-b {
+                border-bottom-width: 1px;
+            }
+            .border-t {
+                border-top-width: 1px;
+            }
+            .border-t-2 {
+                border-top-width: 2px;
+            }
+            .border-neon-blue\/20 {
+                border-color: rgb(0 240 255 / 0.2);
+            }
+            .border-neon-blue\/30 {
+                border-color: rgb(0 240 255 / 0.3);
+            }
+            .border-neon-green {
+                --tw-border-opacity: 1;
+                border-color: rgb(0 255 102 / var(--tw-border-opacity, 1));
+            }
+            .border-neon-green\/20 {
+                border-color: rgb(0 255 102 / 0.2);
+            }
+            .border-neon-green\/30 {
+                border-color: rgb(0 255 102 / 0.3);
+            }
+            .border-neon-green\/50 {
+                border-color: rgb(0 255 102 / 0.5);
+            }
+            .border-transparent {
+                border-color: transparent;
+            }
+            .border-white\/10 {
+                border-color: rgb(255 255 255 / 0.1);
+            }
+            .border-white\/5 {
+                border-color: rgb(255 255 255 / 0.05);
+            }
+            .border-t-neon-green\/50 {
+                border-top-color: rgb(0 255 102 / 0.5);
+            }
+            .bg-\[\#050505\] {
+                --tw-bg-opacity: 1;
+                background-color: rgb(5 5 5 / var(--tw-bg-opacity, 1));
+            }
+            .bg-\[\#050505\]\/50 {
+                background-color: rgb(5 5 5 / 0.5);
+            }
+            .bg-black\/40 {
+                background-color: rgb(0 0 0 / 0.4);
+            }
+            .bg-black\/50 {
+                background-color: rgb(0 0 0 / 0.5);
+            }
+            .bg-green-500\/80 {
+                background-color: rgb(34 197 94 / 0.8);
+            }
+            .bg-neon-blue {
+                --tw-bg-opacity: 1;
+                background-color: rgb(0 240 255 / var(--tw-bg-opacity, 1));
+            }
+            .bg-neon-blue\/10 {
+                background-color: rgb(0 240 255 / 0.1);
+            }
+            .bg-neon-blue\/20 {
+                background-color: rgb(0 240 255 / 0.2);
+            }
+            .bg-neon-green {
+                --tw-bg-opacity: 1;
+                background-color: rgb(0 255 102 / var(--tw-bg-opacity, 1));
+            }
+            .bg-neon-green\/10 {
+                background-color: rgb(0 255 102 / 0.1);
+            }
+            .bg-neon-green\/20 {
+                background-color: rgb(0 255 102 / 0.2);
+            }
+            .bg-neon-green\/5 {
+                background-color: rgb(0 255 102 / 0.05);
+            }
+            .bg-red-500\/80 {
+                background-color: rgb(239 68 68 / 0.8);
+            }
+            .bg-white\/10 {
+                background-color: rgb(255 255 255 / 0.1);
+            }
+            .bg-white\/5 {
+                background-color: rgb(255 255 255 / 0.05);
+            }
+            .bg-yellow-500\/80 {
+                background-color: rgb(234 179 8 / 0.8);
+            }
+            .bg-zinc-500 {
+                --tw-bg-opacity: 1;
+                background-color: rgb(113 113 122 / var(--tw-bg-opacity, 1));
+            }
+            .bg-zinc-700 {
+                --tw-bg-opacity: 1;
+                background-color: rgb(63 63 70 / var(--tw-bg-opacity, 1));
+            }
+            .bg-zinc-800 {
+                --tw-bg-opacity: 1;
+                background-color: rgb(39 39 42 / var(--tw-bg-opacity, 1));
+            }
+            .bg-zinc-900\/10 {
+                background-color: rgb(24 24 27 / 0.1);
+            }
+            .bg-zinc-900\/30 {
+                background-color: rgb(24 24 27 / 0.3);
+            }
+            .bg-zinc-900\/50 {
+                background-color: rgb(24 24 27 / 0.5);
+            }
+            .bg-zinc-900\/80 {
+                background-color: rgb(24 24 27 / 0.8);
+            }
+            .bg-zinc-950 {
+                --tw-bg-opacity: 1;
+                background-color: rgb(9 9 11 / var(--tw-bg-opacity, 1));
+            }
+            .bg-gradient-radial {
+                background-image: radial-gradient(var(--tw-gradient-stops));
+            }
+            .bg-gradient-to-b {
+                background-image: linear-gradient(
+                    to bottom,
+                    var(--tw-gradient-stops)
+                );
+            }
+            .bg-gradient-to-br {
+                background-image: linear-gradient(
+                    to bottom right,
+                    var(--tw-gradient-stops)
+                );
+            }
+            .bg-gradient-to-r {
+                background-image: linear-gradient(
+                    to right,
+                    var(--tw-gradient-stops)
+                );
+            }
+            .bg-grid-pattern {
+                background-image:
+                    linear-gradient(to right, #ffffff05 1px, transparent 1px),
+                    linear-gradient(to bottom, #ffffff05 1px, transparent 1px);
+            }
+            .from-green-900\/50 {
+                --tw-gradient-from: rgb(20 83 45 / 0.5)
+                    var(--tw-gradient-from-position);
+                --tw-gradient-to: rgb(20 83 45 / 0)
+                    var(--tw-gradient-to-position);
+                --tw-gradient-stops:
+                    var(--tw-gradient-from), var(--tw-gradient-to);
+            }
+            .from-neon-green {
+                --tw-gradient-from: #00ff66 var(--tw-gradient-from-position);
+                --tw-gradient-to: rgb(0 255 102 / 0)
+                    var(--tw-gradient-to-position);
+                --tw-gradient-stops:
+                    var(--tw-gradient-from), var(--tw-gradient-to);
+            }
+            .from-neon-green\/5 {
+                --tw-gradient-from: rgb(0 255 102 / 0.05)
+                    var(--tw-gradient-from-position);
+                --tw-gradient-to: rgb(0 255 102 / 0)
+                    var(--tw-gradient-to-position);
+                --tw-gradient-stops:
+                    var(--tw-gradient-from), var(--tw-gradient-to);
+            }
+            .from-transparent {
+                --tw-gradient-from: transparent var(--tw-gradient-from-position);
+                --tw-gradient-to: rgb(0 0 0 / 0) var(--tw-gradient-to-position);
+                --tw-gradient-stops:
+                    var(--tw-gradient-from), var(--tw-gradient-to);
+            }
+            .from-white {
+                --tw-gradient-from: #fff var(--tw-gradient-from-position);
+                --tw-gradient-to: rgb(255 255 255 / 0)
+                    var(--tw-gradient-to-position);
+                --tw-gradient-stops:
+                    var(--tw-gradient-from), var(--tw-gradient-to);
+            }
+            .from-zinc-900\/50 {
+                --tw-gradient-from: rgb(24 24 27 / 0.5)
+                    var(--tw-gradient-from-position);
+                --tw-gradient-to: rgb(24 24 27 / 0)
+                    var(--tw-gradient-to-position);
+                --tw-gradient-stops:
+                    var(--tw-gradient-from), var(--tw-gradient-to);
+            }
+            .via-\[\#050505\]\/80 {
+                --tw-gradient-to: rgb(5 5 5 / 0) var(--tw-gradient-to-position);
+                --tw-gradient-stops:
+                    var(--tw-gradient-from),
+                    rgb(5 5 5 / 0.8) var(--tw-gradient-via-position),
+                    var(--tw-gradient-to);
+            }
+            .via-neon-green {
+                --tw-gradient-to: rgb(0 255 102 / 0)
+                    var(--tw-gradient-to-position);
+                --tw-gradient-stops:
+                    var(--tw-gradient-from),
+                    #00ff66 var(--tw-gradient-via-position),
+                    var(--tw-gradient-to);
+            }
+            .via-white\/20 {
+                --tw-gradient-to: rgb(255 255 255 / 0)
+                    var(--tw-gradient-to-position);
+                --tw-gradient-stops:
+                    var(--tw-gradient-from),
+                    rgb(255 255 255 / 0.2) var(--tw-gradient-via-position),
+                    var(--tw-gradient-to);
+            }
+            .to-\[\#050505\] {
+                --tw-gradient-to: #050505 var(--tw-gradient-to-position);
+            }
+            .to-neon-blue {
+                --tw-gradient-to: #00f0ff var(--tw-gradient-to-position);
+            }
+            .to-neon-blue\/5 {
+                --tw-gradient-to: rgb(0 240 255 / 0.05)
+                    var(--tw-gradient-to-position);
+            }
+            .to-neon-green {
+                --tw-gradient-to: #00ff66 var(--tw-gradient-to-position);
+            }
+            .to-transparent {
+                --tw-gradient-to: transparent var(--tw-gradient-to-position);
+            }
+            .to-zinc-600 {
+                --tw-gradient-to: #52525b var(--tw-gradient-to-position);
+            }
+            .bg-\[size\:40px_40px\] {
+                background-size: 40px 40px;
+            }
+            .bg-clip-text {
+                -webkit-background-clip: text;
+                background-clip: text;
+            }
+            .p-1 {
+                padding: 0.25rem;
+            }
+            .p-2 {
+                padding: 0.5rem;
+            }
+            .p-4 {
+                padding: 1rem;
+            }
+            .p-6 {
+                padding: 1.5rem;
+            }
+            .p-8 {
+                padding: 2rem;
+            }
+            .px-3 {
+                padding-left: 0.75rem;
+                padding-right: 0.75rem;
+            }
+            .px-4 {
+                padding-left: 1rem;
+                padding-right: 1rem;
+            }
+            .px-6 {
+                padding-left: 1.5rem;
+                padding-right: 1.5rem;
+            }
+            .px-8 {
+                padding-left: 2rem;
+                padding-right: 2rem;
+            }
+            .py-1 {
+                padding-top: 0.25rem;
+                padding-bottom: 0.25rem;
+            }
+            .py-12 {
+                padding-top: 3rem;
+                padding-bottom: 3rem;
+            }
+            .py-2\.5 {
+                padding-top: 0.625rem;
+                padding-bottom: 0.625rem;
+            }
+            .py-24 {
+                padding-top: 6rem;
+                padding-bottom: 6rem;
+            }
+            .py-32 {
+                padding-top: 8rem;
+                padding-bottom: 8rem;
+            }
+            .py-4 {
+                padding-top: 1rem;
+                padding-bottom: 1rem;
+            }
+            .pb-12 {
+                padding-bottom: 3rem;
+            }
+            .pt-24 {
+                padding-top: 6rem;
+            }
+            .pt-8 {
+                padding-top: 2rem;
+            }
+            .text-left {
+                text-align: left;
+            }
+            .text-center {
+                text-align: center;
+            }
+            .text-right {
+                text-align: right;
+            }
+            .font-display {
+                font-family: Outfit, sans-serif;
+            }
+            .text-2xl {
+                font-size: 1.5rem;
+                line-height: 2rem;
+            }
+            .text-3xl {
+                font-size: 1.875rem;
+                line-height: 2.25rem;
+            }
+            .text-4xl {
+                font-size: 2.25rem;
+                line-height: 2.5rem;
+            }
+            .text-5xl {
+                font-size: 3rem;
+                line-height: 1;
+            }
+            .text-\[120px\] {
+                font-size: 120px;
+            }
+            .text-lg {
+                font-size: 1.125rem;
+                line-height: 1.75rem;
+            }
+            .text-sm {
+                font-size: 0.875rem;
+                line-height: 1.25rem;
+            }
+            .text-xl {
+                font-size: 1.25rem;
+                line-height: 1.75rem;
+            }
+            .text-xs {
+                font-size: 0.75rem;
+                line-height: 1rem;
+            }
+            .font-black {
+                font-weight: 900;
+            }
+            .font-bold {
+                font-weight: 700;
+            }
+            .font-light {
+                font-weight: 300;
+            }
+            .font-medium {
+                font-weight: 500;
+            }
+            .font-normal {
+                font-weight: 400;
+            }
+            .uppercase {
+                text-transform: uppercase;
+            }
+            .leading-\[1\.1\] {
+                line-height: 1.1;
+            }
+            .leading-none {
+                line-height: 1;
+            }
+            .leading-relaxed {
+                line-height: 1.625;
+            }
+            .tracking-\[0\.2em\] {
+                letter-spacing: 0.2em;
+            }
+            .tracking-tight {
+                letter-spacing: -0.025em;
+            }
+            .tracking-tighter {
+                letter-spacing: -0.05em;
+            }
+            .tracking-wide {
+                letter-spacing: 0.025em;
+            }
+            .tracking-wider {
+                letter-spacing: 0.05em;
+            }
+            .tracking-widest {
+                letter-spacing: 0.1em;
+            }
+            .text-black {
+                --tw-text-opacity: 1;
+                color: rgb(0 0 0 / var(--tw-text-opacity, 1));
+            }
+            .text-neon-blue {
+                --tw-text-opacity: 1;
+                color: rgb(0 240 255 / var(--tw-text-opacity, 1));
+            }
+            .text-neon-green {
+                --tw-text-opacity: 1;
+                color: rgb(0 255 102 / var(--tw-text-opacity, 1));
+            }
+            .text-transparent {
+                color: transparent;
+            }
+            .text-white {
+                --tw-text-opacity: 1;
+                color: rgb(255 255 255 / var(--tw-text-opacity, 1));
+            }
+            .text-white\/20 {
+                color: rgb(255 255 255 / 0.2);
+            }
+            .text-white\/5 {
+                color: rgb(255 255 255 / 0.05);
+            }
+            .text-yellow-400 {
+                --tw-text-opacity: 1;
+                color: rgb(250 204 21 / var(--tw-text-opacity, 1));
+            }
+            .text-zinc-300 {
+                --tw-text-opacity: 1;
+                color: rgb(212 212 216 / var(--tw-text-opacity, 1));
+            }
+            .text-zinc-400 {
+                --tw-text-opacity: 1;
+                color: rgb(161 161 170 / var(--tw-text-opacity, 1));
+            }
+            .text-zinc-500 {
+                --tw-text-opacity: 1;
+                color: rgb(113 113 122 / var(--tw-text-opacity, 1));
+            }
+            .text-zinc-600 {
+                --tw-text-opacity: 1;
+                color: rgb(82 82 91 / var(--tw-text-opacity, 1));
+            }
+            .text-zinc-700 {
+                --tw-text-opacity: 1;
+                color: rgb(63 63 70 / var(--tw-text-opacity, 1));
+            }
+            .line-through {
+                -webkit-text-decoration-line: line-through;
+                text-decoration-line: line-through;
+            }
+            .antialiased {
+                -webkit-font-smoothing: antialiased;
+                -moz-osx-font-smoothing: grayscale;
+            }
+            .opacity-0 {
+                opacity: 0;
+            }
+            .opacity-10 {
+                opacity: 0.1;
+            }
+            .opacity-20 {
+                opacity: 0.2;
+            }
+            .opacity-50 {
+                opacity: 0.5;
+            }
+            .opacity-60 {
+                opacity: 0.6;
+            }
+            .mix-blend-lighten {
+                mix-blend-mode: lighten;
+            }
+            .shadow-2xl {
+                --tw-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+                --tw-shadow-colored: 0 25px 50px -12px var(--tw-shadow-color);
+                box-shadow:
+                    var(--tw-ring-offset-shadow, 0 0 #0000),
+                    var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+            }
+            .shadow-\[0_0_15px_rgba\(0\2c 255\2c 102\2c 0\.3\)\] {
+                --tw-shadow: 0 0 15px rgba(0, 255, 102, 0.3);
+                --tw-shadow-colored: 0 0 15px var(--tw-shadow-color);
+                box-shadow:
+                    var(--tw-ring-offset-shadow, 0 0 #0000),
+                    var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+            }
+            .shadow-\[0_0_20px_rgba\(0\2c 255\2c 102\2c 0\.2\)\] {
+                --tw-shadow: 0 0 20px rgba(0, 255, 102, 0.2);
+                --tw-shadow-colored: 0 0 20px var(--tw-shadow-color);
+                box-shadow:
+                    var(--tw-ring-offset-shadow, 0 0 #0000),
+                    var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+            }
+            .shadow-\[0_0_30px_rgba\(0\2c 0\2c 0\2c 0\.8\)\] {
+                --tw-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
+                --tw-shadow-colored: 0 0 30px var(--tw-shadow-color);
+                box-shadow:
+                    var(--tw-ring-offset-shadow, 0 0 #0000),
+                    var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+            }
+            .shadow-\[0_0_30px_rgba\(0\2c 240\2c 255\2c 0\.1\)\] {
+                --tw-shadow: 0 0 30px rgba(0, 240, 255, 0.1);
+                --tw-shadow-colored: 0 0 30px var(--tw-shadow-color);
+                box-shadow:
+                    var(--tw-ring-offset-shadow, 0 0 #0000),
+                    var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+            }
+            .shadow-\[0_0_40px_rgba\(0\2c 255\2c 102\2c 0\.2\)\] {
+                --tw-shadow: 0 0 40px rgba(0, 255, 102, 0.2);
+                --tw-shadow-colored: 0 0 40px var(--tw-shadow-color);
+                box-shadow:
+                    var(--tw-ring-offset-shadow, 0 0 #0000),
+                    var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+            }
+            .blur-\[60px\] {
+                --tw-blur: blur(60px);
+                filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast)
+                    var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert)
+                    var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow);
+            }
+            .blur-\[80px\] {
+                --tw-blur: blur(80px);
+                filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast)
+                    var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert)
+                    var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow);
+            }
+            .drop-shadow-2xl {
+                --tw-drop-shadow: drop-shadow(0 25px 25px rgb(0 0 0 / 0.15));
+                filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast)
+                    var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert)
+                    var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow);
+            }
+            .drop-shadow-\[0_0_40px_rgba\(255\2c 255\2c 255\2c 0\.1\)\] {
+                --tw-drop-shadow: drop-shadow(
+                    0 0 40px rgba(255, 255, 255, 0.1)
+                );
+                filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast)
+                    var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert)
+                    var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow);
+            }
+            .drop-shadow-sm {
+                --tw-drop-shadow: drop-shadow(0 1px 1px rgb(0 0 0 / 0.05));
+                filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast)
+                    var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert)
+                    var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow);
+            }
+            .backdrop-blur {
+                --tw-backdrop-blur: blur(8px);
+                -webkit-backdrop-filter: var(--tw-backdrop-blur)
+                    var(--tw-backdrop-brightness) var(--tw-backdrop-contrast)
+                    var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate)
+                    var(--tw-backdrop-invert) var(--tw-backdrop-opacity)
+                    var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
+                backdrop-filter: var(--tw-backdrop-blur)
+                    var(--tw-backdrop-brightness) var(--tw-backdrop-contrast)
+                    var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate)
+                    var(--tw-backdrop-invert) var(--tw-backdrop-opacity)
+                    var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
+            }
+            .backdrop-blur-md {
+                --tw-backdrop-blur: blur(12px);
+                -webkit-backdrop-filter: var(--tw-backdrop-blur)
+                    var(--tw-backdrop-brightness) var(--tw-backdrop-contrast)
+                    var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate)
+                    var(--tw-backdrop-invert) var(--tw-backdrop-opacity)
+                    var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
+                backdrop-filter: var(--tw-backdrop-blur)
+                    var(--tw-backdrop-brightness) var(--tw-backdrop-contrast)
+                    var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate)
+                    var(--tw-backdrop-invert) var(--tw-backdrop-opacity)
+                    var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
+            }
+            .transition-all {
+                transition-property: all;
+                transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+                transition-duration: 150ms;
+            }
+            .transition-colors {
+                transition-property:
+                    color,
+                    background-color,
+                    border-color,
+                    fill,
+                    stroke,
+                    -webkit-text-decoration-color;
+                transition-property:
+                    color, background-color, border-color,
+                    text-decoration-color, fill, stroke;
+                transition-property:
+                    color,
+                    background-color,
+                    border-color,
+                    text-decoration-color,
+                    fill,
+                    stroke,
+                    -webkit-text-decoration-color;
+                transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+                transition-duration: 150ms;
+            }
+            .transition-opacity {
+                transition-property: opacity;
+                transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+                transition-duration: 150ms;
+            }
+            .transition-transform {
+                transition-property: transform;
+                transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+                transition-duration: 150ms;
+            }
+            .duration-300 {
+                transition-duration: 300ms;
+            }
+            .duration-700 {
+                transition-duration: 700ms;
+            }
+            .selection\:bg-neon-green *::selection {
+                --tw-bg-opacity: 1;
+                background-color: rgb(0 255 102 / var(--tw-bg-opacity, 1));
+            }
+            .selection\:text-black *::selection {
+                --tw-text-opacity: 1;
+                color: rgb(0 0 0 / var(--tw-text-opacity, 1));
+            }
+            .selection\:bg-neon-green::selection {
+                --tw-bg-opacity: 1;
+                background-color: rgb(0 255 102 / var(--tw-bg-opacity, 1));
+            }
+            .selection\:text-black::selection {
+                --tw-text-opacity: 1;
+                color: rgb(0 0 0 / var(--tw-text-opacity, 1));
+            }
+            .hover\:border-transparent:hover {
+                border-color: transparent;
+            }
+            .hover\:bg-neon-green:hover {
+                --tw-bg-opacity: 1;
+                background-color: rgb(0 255 102 / var(--tw-bg-opacity, 1));
+            }
+            .hover\:bg-white\/5:hover {
+                background-color: rgb(255 255 255 / 0.05);
+            }
+            .hover\:text-black:hover {
+                --tw-text-opacity: 1;
+                color: rgb(0 0 0 / var(--tw-text-opacity, 1));
+            }
+            .hover\:text-white:hover {
+                --tw-text-opacity: 1;
+                color: rgb(255 255 255 / var(--tw-text-opacity, 1));
+            }
+            .group:hover .group-hover\:-translate-y-1 {
+                --tw-translate-y: -0.25rem;
+                transform: translate(
+                        var(--tw-translate-x),
+                        var(--tw-translate-y)
+                    )
+                    rotate(var(--tw-rotate)) skewX(var(--tw-skew-x))
+                    skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x))
+                    scaleY(var(--tw-scale-y));
+            }
+            .group:hover .group-hover\:text-neon-green {
+                --tw-text-opacity: 1;
+                color: rgb(0 255 102 / var(--tw-text-opacity, 1));
+            }
+            .group:hover .group-hover\:text-white {
+                --tw-text-opacity: 1;
+                color: rgb(255 255 255 / var(--tw-text-opacity, 1));
+            }
+            .group:hover .group-hover\:opacity-100 {
+                opacity: 1;
+            }
+            .group:hover .group-hover\:opacity-20 {
+                opacity: 0.2;
+            }
+            .data-\[scrolled\=true\]\:border-white\/5[data-scrolled="true"] {
+                border-color: rgb(255 255 255 / 0.05);
+            }
+            .data-\[scrolled\=true\]\:bg-\[\#050505\]\/80[data-scrolled="true"] {
+                background-color: rgb(5 5 5 / 0.8);
+            }
+            .data-\[scrolled\=true\]\:backdrop-blur-md[data-scrolled="true"] {
+                --tw-backdrop-blur: blur(12px);
+                -webkit-backdrop-filter: var(--tw-backdrop-blur)
+                    var(--tw-backdrop-brightness) var(--tw-backdrop-contrast)
+                    var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate)
+                    var(--tw-backdrop-invert) var(--tw-backdrop-opacity)
+                    var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
+                backdrop-filter: var(--tw-backdrop-blur)
+                    var(--tw-backdrop-brightness) var(--tw-backdrop-contrast)
+                    var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate)
+                    var(--tw-backdrop-invert) var(--tw-backdrop-opacity)
+                    var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
+            }
+            @media (min-width: 640px) {
+                .sm\:flex-row {
+                    flex-direction: row;
+                }
+            }
+            @media (min-width: 768px) {
+                .md\:col-span-2 {
+                    grid-column: span 2 / span 2;
+                }
+                .md\:block {
+                    display: block;
+                }
+                .md\:flex {
+                    display: flex;
+                }
+                .md\:w-48 {
+                    width: 12rem;
+                }
+                .md\:w-auto {
+                    width: auto;
+                }
+                .md\:grid-cols-3 {
+                    grid-template-columns: repeat(3, minmax(0, 1fr));
+                }
+                .md\:grid-cols-\[150px_1fr\] {
+                    grid-template-columns: 150px 1fr;
+                }
+                .md\:grid-rows-2 {
+                    grid-template-rows: repeat(2, minmax(0, 1fr));
+                }
+                .md\:flex-row {
+                    flex-direction: row;
+                }
+                .md\:items-end {
+                    align-items: flex-end;
+                }
+                .md\:p-12 {
+                    padding: 3rem;
+                }
+                .md\:text-left {
+                    text-align: left;
+                }
+                .md\:text-2xl {
+                    font-size: 1.5rem;
+                    line-height: 2rem;
+                }
+                .md\:text-4xl {
+                    font-size: 2.25rem;
+                    line-height: 2.5rem;
+                }
+                .md\:text-5xl {
+                    font-size: 3rem;
+                    line-height: 1;
+                }
+                .md\:text-6xl {
+                    font-size: 3.75rem;
+                    line-height: 1;
+                }
+                .md\:text-\[200px\] {
+                    font-size: 200px;
+                }
+                .md\:text-xl {
+                    font-size: 1.25rem;
+                    line-height: 1.75rem;
+                }
+            }
+            @media (min-width: 1024px) {
+                .lg\:ml-auto {
+                    margin-left: auto;
+                }
+                .lg\:scale-110 {
+                    --tw-scale-x: 1.1;
+                    --tw-scale-y: 1.1;
+                    transform: translate(
+                            var(--tw-translate-x),
+                            var(--tw-translate-y)
+                        )
+                        rotate(var(--tw-rotate)) skewX(var(--tw-skew-x))
+                        skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x))
+                        scaleY(var(--tw-scale-y));
+                }
+                .lg\:grid-cols-2 {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
+                .lg\:gap-6 {
+                    gap: 1.5rem;
+                }
+                .lg\:gap-8 {
+                    gap: 2rem;
+                }
+                .lg\:text-7xl {
+                    font-size: 4.5rem;
+                    line-height: 1;
+                }
+            }
+        </style>
+    </head>
+    <body
+        class="antialiased selection:bg-neon-green selection:text-black relative"
+        style="margin: 0px; padding: 0px; width: 100%; overflow: hidden"
+    >
+        <!-- Ambient Gradients -->
+        <div
+            class="ambient-glow bg-neon-green/20 w-[600px] h-[600px] top-[-200px] left-[-200px]"
+        ></div>
+        <div
+            class="ambient-glow bg-neon-blue/20 w-[500px] h-[500px] top-[40%] right-[-100px]"
+        ></div>
+        <div
+            class="ambient-glow bg-neon-green/10 w-[800px] h-[800px] bottom-[-300px] left-[20%]"
+        ></div>
+
+        <!-- Background Grid -->
+        <div
+            class="fixed inset-0 bg-grid-pattern bg-[size:40px_40px] opacity-20 pointer-events-none z-[-1]"
+        ></div>
+        <div
+            class="fixed inset-0 bg-gradient-to-b from-transparent via-[#050505]/80 to-[#050505] pointer-events-none z-[-1]"
+        ></div>
+
+        <!-- Header -->
+        <header
+            class="fixed top-0 w-full z-50 transition-all duration-300 border-b border-transparent data-[scrolled=true]:border-white/5 data-[scrolled=true]:bg-[#050505]/80 data-[scrolled=true]:backdrop-blur-md py-4"
+            id="navbar"
+        >
+            <div
+                class="max-w-7xl mx-auto px-6 h-12 flex items-center justify-between"
+            >
+                <a
+                    href="#"
+                    class="flex items-center gap-2 group"
+                    rel="nofollow"
+                >
+                    <div
+                        class="w-8 h-8 rounded bg-gradient-to-br from-neon-green to-neon-blue flex items-center justify-center text-black font-bold text-xl leading-none"
+                    >
+                        P
+                    </div>
+                    <span
+                        class="font-display font-bold text-xl tracking-wide text-white group-hover:text-neon-green transition-colors"
+                        >PeakFPS</span
+                    >
+                </a>
+
+                <nav
+                    class="hidden md:flex items-center gap-8 font-medium text-sm text-zinc-400"
+                >
+                    <a
+                        href="#features"
+                        class="hover:text-white transition-colors"
+                        rel="nofollow"
+                        >Recursos</a
+                    >
+                    <a
+                        href="#performance"
+                        class="hover:text-white transition-colors"
+                        rel="nofollow"
+                        >Resultados</a
+                    >
+                    <a
+                        href="#how-it-works"
+                        class="hover:text-white transition-colors"
+                        rel="nofollow"
+                        >Método</a
+                    >
+                    <a
+                        href="#pricing"
+                        class="hover:text-white transition-colors"
+                        rel="nofollow"
+                        >Planos</a
+                    >
+                </nav>
+
+                <div class="flex items-center gap-4">
+                    <a
+                        href="#"
+                        class="hidden md:block text-sm font-medium hover:text-white transition-colors"
+                        rel="nofollow"
+                        >Login</a
+                    >
+                    <a
+                        href="#pricing"
+                        class="btn-primary px-6 py-2.5 rounded-full font-bold text-sm tracking-wide shadow-[0_0_15px_rgba(0,255,102,0.3)]"
+                        rel="nofollow"
+                    >
+                        Obter Acesso
+                    </a>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <!-- Hero Section -->
+            <section
+                class="relative min-h-[800px] flex items-center pt-24 pb-12 overflow-hidden"
+            >
+                <div
+                    class="max-w-7xl mx-auto px-6 w-full grid lg:grid-cols-2 gap-12 lg:gap-8 items-center"
+                >
+                    <!-- Hero Copy -->
+                    <div class="flex flex-col gap-6 z-10 relative">
+                        <h1
+                            class="font-display text-5xl md:text-6xl lg:text-7xl font-black leading-[1.1] tracking-tighter text-white drop-shadow-2xl"
+                        >
+                            Desempenho <br />
+                            <span class="text-gradient-green">Perfeito.</span
+                            ><br />
+                            Zero Desculpas.
+                        </h1>
+
+                        <p
+                            class="text-lg md:text-xl text-zinc-400 max-w-lg leading-relaxed mix-blend-lighten"
+                        >
+                            O serviço premium de otimização de PC para gamers em
+                            buscar da glória. Mais FPS, frames cravados e
+                            latência no nível de hardware de E-Sports, com
+                            apenas 1 clique.
+                        </p>
+
+                        <div class="flex flex-col sm:flex-row gap-4 mt-4">
+                            <a
+                                href="#pricing"
+                                class="btn-primary px-8 py-4 rounded-xl font-bold text-lg text-center flex items-center justify-center gap-2"
+                                rel="nofollow"
+                            >
+                                <i class="ph-fill ph-lightning"></i> Otimizar
+                                Meu PC
+                            </a>
+                            <a
+                                href="#how-it-works"
+                                class="px-8 py-4 rounded-xl font-bold text-lg text-center border border-white/10 hover:bg-white/5 transition-colors flex items-center justify-center gap-2"
+                                rel="nofollow"
+                            >
+                                Como Funciona
+                            </a>
+                        </div>
+
+                        <div
+                            class="flex items-center gap-6 mt-8 pt-8 border-t border-white/5"
+                        >
+                            <div class="flex flex-col">
+                                <span
+                                    class="text-3xl font-display font-bold text-white"
+                                    >26+</span
+                                >
+                                <span
+                                    class="text-xs text-zinc-500 uppercase tracking-widest"
+                                    >Jogos Suportados</span
+                                >
+                            </div>
+                            <div class="h-8 w-px bg-white/10"></div>
+                            <div class="flex flex-col">
+                                <span
+                                    class="text-3xl font-display font-bold text-white"
+                                    >4.9/5</span
+                                >
+                                <span
+                                    class="text-xs text-zinc-500 uppercase tracking-widest flex items-center gap-1"
+                                >
+                                    <i
+                                        class="ph-fill ph-star text-yellow-400"
+                                    ></i>
+                                    Trustpilot
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hero Interactive Mockup -->
+                    <div
+                        class="relative z-10 lg:ml-auto w-full max-w-[600px] animate-float lg:scale-110 origin-right"
+                    >
+                        <!-- Glow behind mockup -->
+                        <div
+                            class="absolute inset-0 bg-neon-green/20 blur-[80px] rounded-full"
+                        ></div>
+
+                        <!-- Software Window Shell -->
+                        <div
+                            class="glass-panel p-2 rounded-2xl relative shadow-2xl mockup-grid"
+                        >
+                            <!-- Top Bar -->
+                            <div
+                                class="h-8 border-b border-white/5 flex items-center px-4 gap-2"
+                            >
+                                <div
+                                    class="w-3 h-3 rounded-full bg-red-500/80"
+                                ></div>
+                                <div
+                                    class="w-3 h-3 rounded-full bg-yellow-500/80"
+                                ></div>
+                                <div
+                                    class="w-3 h-3 rounded-full bg-green-500/80"
+                                ></div>
+                                <div
+                                    class="mx-auto text-xs text-zinc-500 font-medium font-display"
+                                >
+                                    PeakFPS Engine_v2.5.exe
+                                </div>
+                            </div>
+
+                            <!-- Interface Body -->
+                            <div class="p-6 grid gap-4">
+                                <!-- Status Panel -->
+                                <div
+                                    class="bg-zinc-900/80 border border-white/5 rounded-xl p-4 flex items-center justify-between"
+                                >
+                                    <div class="flex items-center gap-3">
+                                        <div
+                                            class="w-12 h-12 rounded-lg bg-neon-green/10 flex items-center justify-center border border-neon-green/20"
+                                        >
+                                            <i
+                                                class="ph ph-cpu text-2xl text-neon-green"
+                                            ></i>
+                                        </div>
+                                        <div>
+                                            <div
+                                                class="text-xs text-zinc-400 font-medium"
+                                            >
+                                                Status do Sistema
+                                            </div>
+                                            <div
+                                                class="text-sm font-bold text-white"
+                                            >
+                                                Análise Concluída
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <div
+                                            class="text-xs text-zinc-400 font-medium"
+                                        >
+                                            Potencial de Ganho
+                                        </div>
+                                        <div
+                                            class="text-xl font-display font-bold text-neon-green"
+                                        >
+                                            +42% FPS
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Metrics Grid -->
+                                <div class="grid grid-cols-2 gap-4">
+                                    <!-- Ping/Lag -->
+                                    <div
+                                        class="bg-zinc-900/80 border border-white/5 rounded-xl p-4"
+                                    >
+                                        <div
+                                            class="text-xs text-zinc-400 mb-2 flex items-center justify-between"
+                                        >
+                                            Input Lag (ms)
+                                            <i
+                                                class="ph ph-trend-down text-neon-green"
+                                            ></i>
+                                        </div>
+                                        <div class="flex items-end gap-2">
+                                            <span
+                                                class="text-3xl font-display font-bold line-through text-zinc-600"
+                                                >14</span
+                                            >
+                                            <span
+                                                class="text-4xl font-display font-bold text-white"
+                                                >3.2</span
+                                            >
+                                        </div>
+                                        <!-- Mini Chart -->
+                                        <div
+                                            class="mt-3 flex items-end gap-1 h-8"
+                                        >
+                                            <div
+                                                class="w-1/5 bg-zinc-700 h-full rounded-t-sm"
+                                            ></div>
+                                            <div
+                                                class="w-1/5 bg-zinc-700 h-4/5 rounded-t-sm"
+                                            ></div>
+                                            <div
+                                                class="w-1/5 bg-zinc-700 h-[70%] rounded-t-sm"
+                                            ></div>
+                                            <div
+                                                class="w-1/5 bg-neon-green h-[20%] rounded-t-sm"
+                                            ></div>
+                                            <div
+                                                class="w-1/5 bg-neon-green h-[15%] rounded-t-sm"
+                                            ></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- RAM/OS -->
+                                    <div
+                                        class="bg-zinc-900/80 border border-white/5 rounded-xl p-4 relative overflow-hidden"
+                                    >
+                                        <div class="text-xs text-zinc-400 mb-2">
+                                            Processos Inúteis
+                                        </div>
+                                        <div
+                                            class="text-4xl font-display font-bold text-white"
+                                        >
+                                            -142
+                                        </div>
+                                        <div class="text-xs text-zinc-500 mt-1">
+                                            Windows Debloated
+                                        </div>
+                                        <i
+                                            class="ph-fill ph-check-circle text-4xl text-white/5 absolute -bottom-2 -right-2"
+                                        ></i>
+                                    </div>
+                                </div>
+
+                                <!-- Big CTA -->
+                                <button
+                                    class="w-full bg-zinc-800 hover:bg-neon-green text-zinc-300 hover:text-black transition-all duration-300 border border-white/10 hover:border-transparent py-4 rounded-xl font-bold text-lg flex items-center justify-center gap-2 group mt-2"
+                                >
+                                    <i
+                                        class="ph-bold ph-rocket-launch group-hover:-translate-y-1 transition-transform"
+                                    ></i>
+                                    Injetar Otimização
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Game Support Banner (Bottom of Hero) -->
+                <div
+                    class="absolute bottom-0 w-full border-y border-white/5 bg-[#050505]/50 backdrop-blur-md py-4 overflow-hidden"
+                >
+                    <!--
+                        Carrossel de jogos: 3 blocos idênticos em sequência
+                        (cada um com 6 jogos). Como o gap entre blocos é igual
+                        ao gap interno (48px), N blocos têm a mesma cadência —
+                        o translateX(-33.3333%) percorre exatamente a largura
+                        de 1 bloco, e a área visível sempre mostra ≥2 blocos
+                        completos, eliminando qualquer vão visível.
+                    -->
+                    <div
+                        class="flex w-max items-center gap-12 whitespace-nowrap animate-[scroll_30s_linear_infinite] opacity-60"
+                    >
+                        <!-- Bloco A -->
+                        <span
+                            class="font-display font-bold text-xl tracking-widest text-zinc-500"
+                            >VALORANT</span
+                        >
+                        <span
+                            class="font-display font-bold text-xl tracking-widest text-zinc-500"
+                            >CS2</span
+                        >
+                        <span
+                            class="font-display font-bold text-xl tracking-widest text-zinc-500"
+                            >FORTNITE</span
+                        >
+                        <span
+                            class="font-display font-bold text-xl tracking-widest text-zinc-500"
+                            >LEAGUE OF LEGENDS</span
+                        >
+                        <span
+                            class="font-display font-bold text-xl tracking-widest text-zinc-500"
+                            >APEX LEGENDS</span
+                        >
+                        <span
+                            class="font-display font-bold text-xl tracking-widest text-zinc-500"
+                            >DOTA 2</span
+                        >
+                        <!-- Bloco B (cópia exata do A) -->
+                        <span
+                            class="font-display font-bold text-xl tracking-widest text-zinc-500"
+                            >VALORANT</span
+                        >
+                        <span
+                            class="font-display font-bold text-xl tracking-widest text-zinc-500"
+                            >CS2</span
+                        >
+                        <span
+                            class="font-display font-bold text-xl tracking-widest text-zinc-500"
+                            >FORTNITE</span
+                        >
+                        <span
+                            class="font-display font-bold text-xl tracking-widest text-zinc-500"
+                            >LEAGUE OF LEGENDS</span
+                        >
+                        <span
+                            class="font-display font-bold text-xl tracking-widest text-zinc-500"
+                            >APEX LEGENDS</span
+                        >
+                        <span
+                            class="font-display font-bold text-xl tracking-widest text-zinc-500"
+                            >DOTA 2</span
+                        >
+                        <!-- Bloco C (cópia exata do A) — garante preenchimento total da viewport durante o loop -->
+                        <span
+                            class="font-display font-bold text-xl tracking-widest text-zinc-500"
+                            >VALORANT</span
+                        >
+                        <span
+                            class="font-display font-bold text-xl tracking-widest text-zinc-500"
+                            >CS2</span
+                        >
+                        <span
+                            class="font-display font-bold text-xl tracking-widest text-zinc-500"
+                            >FORTNITE</span
+                        >
+                        <span
+                            class="font-display font-bold text-xl tracking-widest text-zinc-500"
+                            >LEAGUE OF LEGENDS</span
+                        >
+                        <span
+                            class="font-display font-bold text-xl tracking-widest text-zinc-500"
+                            >APEX LEGENDS</span
+                        >
+                        <span
+                            class="font-display font-bold text-xl tracking-widest text-zinc-500"
+                            >DOTA 2</span
+                        >
+                    </div>
+                    <!-- Inline style for simple infinite scroll keyframe -->
+                    <style>
+                        @keyframes scroll {
+                            0% {
+                                transform: translateX(0);
+                            }
+                            100% {
+                                transform: translateX(-33.3333%);
+                            }
+                        }
+                    </style>
+                </div>
+            </section>
+
+            <!-- Big Claim Section -->
+            <section
+                class="py-24 px-6 border-b border-white/5 relative overflow-hidden"
+                id="performance"
+            >
+                <div
+                    class="max-w-7xl mx-auto flex flex-col items-center justify-center text-center reveal gap-4 active"
+                    style="transition-delay: 0ms"
+                >
+                    <h2
+                        class="text-sm font-bold tracking-[0.2em] text-zinc-500 uppercase"
+                    >
+                        Média Global de Resultados
+                    </h2>
+                    <div class="relative">
+                        <div
+                            class="text-[120px] md:text-[200px] font-display font-black leading-none text-transparent bg-clip-text bg-gradient-to-br from-white to-zinc-600 drop-shadow-[0_0_40px_rgba(255,255,255,0.1)]"
+                        >
+                            +42%
+                        </div>
+                        <!-- 3D simulated text effect through layered shadows in pure CSS is tricky, default to glow -->
+                    </div>
+                    <p
+                        class="text-xl md:text-2xl text-zinc-400 font-light max-w-2xl"
+                    >
+                        Aumento médio de frames por segundo relatado por nossos
+                        usuários após ativar o modo
+                        <span class="text-white font-bold"
+                            >Peak Performance</span
+                        >.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Bento Features Grid -->
+            <section class="py-32 px-6" id="features">
+                <div class="max-w-7xl mx-auto">
+                    <div
+                        class="text-left mb-16 reveal active"
+                        style="transition-delay: 100ms"
+                    >
+                        <p class="text-lg text-zinc-400 max-w-xl">
+                            Nós não fechamos apenas aplicativos inúteis. Nós
+                            reescrevemos o comportamento do seu hardware para
+                            dedicar 100% da força computacional ao seu jogo.
+                        </p>
+                        <h2
+                            class="font-display text-4xl md:text-5xl font-bold tracking-tight text-white mb-4"
+                        >
+                            Engenharia <br /><span class="text-zinc-500"
+                                >no Nível do BIOS.</span
+                            >
+                        </h2>
+                    </div>
+
+                    <!-- CSS Grid Bento Box -->
+                    <div
+                        class="grid grid-cols-1 md:grid-cols-3 md:grid-rows-2 gap-4 lg:gap-6 auto-rows-[300px]"
+                    >
+                        <!-- Box 1: Windows Optimization (Spans 1) -->
+                        <div
+                            class="glass-panel glass-panel-interactive rounded-3xl p-8 flex flex-col justify-between reveal group active"
+                            style="transition-delay: 200ms"
+                        >
+                            <div
+                                class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-6"
+                            >
+                                <i
+                                    class="ph ph-windows-logo text-2xl text-zinc-300 group-hover:text-white transition-colors"
+                                ></i>
+                            </div>
+                            <div>
+                                <h3
+                                    class="text-2xl font-display font-bold text-white mb-2"
+                                >
+                                    OS Debloat Premium
+                                </h3>
+                                <p class="text-sm text-zinc-400">
+                                    Desativação de serviços ocultos do Windows,
+                                    telemetria e tarefas agendadas que drenam
+                                    CPU em background.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Box 2: Latency/Input (Spans 2 columns on Desktop) -->
+                        <div
+                            class="glass-panel glass-panel-interactive rounded-3xl p-8 flex flex-col justify-between md:col-span-2 relative overflow-hidden reveal bg-gradient-to-br from-zinc-900/50 to-neon-blue/5 group active"
+                            style="transition-delay: 300ms"
+                        >
+                            <div
+                                class="absolute top-0 right-0 w-64 h-64 bg-neon-blue/10 blur-[60px] rounded-full"
+                            ></div>
+
+                            <div
+                                class="flex items-start justify-between relative z-10 w-full"
+                            >
+                                <div
+                                    class="w-12 h-12 rounded-xl bg-neon-blue/10 border border-neon-blue/20 flex items-center justify-center mb-6 text-neon-blue"
+                                >
+                                    <i
+                                        class="ph ph-mouse-left-click text-2xl"
+                                    ></i>
+                                </div>
+                                <div
+                                    class="bg-black/50 backdrop-blur border border-white/10 rounded-full px-4 py-1 text-xs font-bold font-display tracking-widest text-neon-blue"
+                                >
+                                    1:1 RAW INPUT
+                                </div>
+                            </div>
+
+                            <div
+                                class="relative z-10 w-full flex flex-col md:flex-row gap-6 md:items-end justify-between"
+                            >
+                                <div class="max-w-sm">
+                                    <h3
+                                        class="text-3xl font-display font-bold text-white mb-2"
+                                    >
+                                        Zero Input Lag
+                                    </h3>
+                                    <p class="text-sm text-zinc-400">
+                                        Sincronização forçada de pacotes USB e
+                                        contorno da fila do kernel do Windows. O
+                                        jogo reage fisicamente no momento exato
+                                        do clique.
+                                    </p>
+                                </div>
+                                <!-- Mock graph -->
+                                <div class="flex flex-col gap-2 w-full md:w-48">
+                                    <div
+                                        class="flex justify-between text-xs font-display text-zinc-500"
+                                    >
+                                        <span>Padrão</span> <span>18ms</span>
+                                    </div>
+                                    <div
+                                        class="w-full h-1 bg-zinc-800 rounded-full overflow-hidden"
+                                    >
+                                        <div
+                                            class="h-full bg-zinc-500 w-[80%]"
+                                        ></div>
+                                    </div>
+                                    <div
+                                        class="flex justify-between text-xs font-display text-neon-blue mt-2"
+                                    >
+                                        <span>PeakFPS</span> <span>2ms</span>
+                                    </div>
+                                    <div
+                                        class="w-full h-1 bg-zinc-800 rounded-full overflow-hidden"
+                                    >
+                                        <div
+                                            class="h-full bg-neon-blue progress-fill"
+                                            style="--target-width: 15%"
+                                        ></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Box 3: Network (Spans 1) -->
+                        <div
+                            class="glass-panel glass-panel-interactive rounded-3xl p-8 flex flex-col justify-between reveal group relative overflow-hidden active"
+                            style="transition-delay: 400ms"
+                        >
+                            <!-- decorative lines -->
+                            <div
+                                class="absolute inset-0 opacity-10 pointer-events-none group-hover:opacity-20 transition-opacity"
+                            >
+                                <svg
+                                    width="100%"
+                                    height="100%"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                >
+                                    <path
+                                        d="M0 200 Q 150 50, 300 150 T 600 50"
+                                        stroke="var(--neon-green)"
+                                        stroke-width="2"
+                                        fill="none"
+                                    ></path>
+                                </svg>
+                            </div>
+
+                            <div class="z-10">
+                                <div
+                                    class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-6"
+                                >
+                                    <i
+                                        class="ph ph-wifi-high text-2xl text-zinc-300 group-hover:text-neon-green transition-colors"
+                                    ></i>
+                                </div>
+                                <h3
+                                    class="text-2xl font-display font-bold text-white mb-2"
+                                >
+                                    Network Tuning
+                                </h3>
+                                <p class="text-sm text-zinc-400">
+                                    Rotas diretas para servidores via otimização
+                                    de registros TCP/IP. Adeus packet loss e
+                                    micro-stutters online.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Box 4: The Core Engine (Spans 2 columns on Desktop) -->
+                        <div
+                            class="glass-panel glass-panel-interactive border-t-2 border-t-neon-green/50 rounded-3xl p-8 flex flex-col justify-between md:col-span-2 relative overflow-hidden reveal group bg-zinc-900/50 active"
+                            style="transition-delay: 0ms"
+                        >
+                            <div
+                                class="absolute inset-0 bg-gradient-radial from-neon-green/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700"
+                            ></div>
+
+                            <div
+                                class="flex w-full items-start justify-between relative z-10"
+                            >
+                                <div>
+                                    <h3
+                                        class="text-3xl font-display font-bold text-white mb-2"
+                                    >
+                                        Estabilidade Frame a Frame
+                                    </h3>
+                                    <p class="text-sm text-zinc-400 max-w-md">
+                                        1% Lows consistentes são a diferença
+                                        entre ganhar e perder. Garantimos que os
+                                        frames não caiam durante trocas de tiro
+                                        pesadas otimizando a latência de
+                                        comunicação CPU-RAM.
+                                    </p>
+                                </div>
+                                <div
+                                    class="w-16 h-16 rounded-2xl bg-black/40 border border-white/10 flex items-center justify-center text-neon-green relative"
+                                >
+                                    <div
+                                        class="absolute inset-0 border border-neon-green rounded-2xl animate-ping opacity-20"
+                                    ></div>
+                                    <i
+                                        class="ph-fill ph-check-square-offset text-3xl"
+                                    ></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- FPS Comparison (Simulated Split Screen concept mapped to bars) -->
+            <section class="py-24 px-6 border-y border-white/5 bg-zinc-900/10">
+                <div
+                    class="max-w-5xl mx-auto flex flex-col gap-12 text-center reveal active"
+                    style="transition-delay: 100ms"
+                >
+                    <div>
+                        <h2
+                            class="font-display font-bold text-3xl md:text-4xl text-white mb-2"
+                        >
+                            Comparativo Prático
+                        </h2>
+                        <p class="text-zinc-500 text-sm">
+                            Baseado em testes com RTX 3060 / i5 12400F
+                        </p>
+                    </div>
+
+                    <div class="flex flex-col gap-8 text-left">
+                        <!-- Game 1: CS2 -->
+                        <div
+                            class="grid grid-cols-[100px_1fr] md:grid-cols-[150px_1fr] gap-4 items-center"
+                        >
+                            <div
+                                class="font-display font-bold text-xl text-white"
+                            >
+                                CS2
+                            </div>
+                            <div class="flex flex-col gap-2">
+                                <div class="flex items-center gap-4">
+                                    <span class="text-xs text-zinc-500 w-16"
+                                        >Padrão</span
+                                    >
+                                    <div
+                                        class="h-6 bg-zinc-800 rounded-sm relative flex-1 max-w-[50%]"
+                                    >
+                                        <span
+                                            class="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-400"
+                                            >220 FPS</span
+                                        >
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <span
+                                        class="text-xs text-neon-green font-bold w-16"
+                                        >Otimizado</span
+                                    >
+                                    <div
+                                        class="h-6 bg-gradient-to-r from-green-900/50 to-neon-green rounded-sm relative flex-1 max-w-[90%] progress-fill"
+                                        style="--target-width: 90%"
+                                    >
+                                        <span
+                                            class="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-bold text-black drop-shadow-sm"
+                                            >385 FPS</span
+                                        >
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="h-px bg-white/5 w-full"></div>
+
+                        <!-- Game 2: Valorant -->
+                        <div
+                            class="grid grid-cols-[100px_1fr] md:grid-cols-[150px_1fr] gap-4 items-center"
+                        >
+                            <div
+                                class="font-display font-bold text-xl text-white"
+                            >
+                                Valorant
+                            </div>
+                            <div class="flex flex-col gap-2">
+                                <div class="flex items-center gap-4">
+                                    <span class="text-xs text-zinc-500 w-16"
+                                        >Padrão</span
+                                    >
+                                    <div
+                                        class="h-6 bg-zinc-800 rounded-sm relative flex-1 max-w-[60%]"
+                                    >
+                                        <span
+                                            class="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-400"
+                                            >290 FPS</span
+                                        >
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <span
+                                        class="text-xs text-neon-green font-bold w-16"
+                                        >Otimizado</span
+                                    >
+                                    <div
+                                        class="h-6 bg-gradient-to-r from-green-900/50 to-neon-green rounded-sm relative flex-1 max-w-[100%] progress-fill"
+                                        style="--target-width: 100%"
+                                    >
+                                        <span
+                                            class="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-bold text-black drop-shadow-sm"
+                                            >510 FPS</span
+                                        >
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- FPS Visual Transformation (Before / After — Draggable Slider) -->
+            <section
+                class="py-24 px-6 border-b border-white/5 bg-zinc-900/10 relative overflow-hidden"
+                id="fps-visual"
+            >
+                <div
+                    class="max-w-7xl mx-auto flex flex-col gap-12 text-center reveal active"
+                    style="transition-delay: 100ms"
+                >
+                    <div>
+                        <h2
+                            class="font-display font-bold text-3xl md:text-4xl text-white mb-2"
+                        >
+                            Arraste para Revelar
+                        </h2>
+                        <p class="text-zinc-500 text-sm">
+                            Mesma cena. Mesma máquina. O PeakFPS destrava os
+                            frames que estavam presos.
+                        </p>
+                    </div>
+
+                        <!-- COMPARADOR BEFORE/AFTER - VERSÃO ROBUSTA -->
+                        <div
+                            class="relative w-full max-w-5xl mx-auto select-none fps-slider"
+                            id="fps-slider"
+                            style="aspect-ratio: 16/9; min-height: 360px; max-height: 640px;"
+                        >
+                            <div
+                                class="relative w-full h-full rounded-2xl overflow-hidden border border-white/10 shadow-2xl"
+                                id="fps-comparator"
+                                style="background-color: #0a0a0a; touch-action: none;"
+                            >
+                                <!-- CAMADA DEPOIS (255 FPS) -->
+                                <img
+                                    id="fps-after-img"
+                                    src="/images/fps-255.png"
+                                    alt="Gameplay a 255 FPS depois do PeakFPS"
+                                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; display: block; max-width: none;"
+                                    draggable="false"
+                                />
+
+                                <!-- CAMADA ANTES (168 FPS) - recortada pelo JS -->
+                                <div
+                                    id="fps-before-wrap"
+                                    style="position: absolute; top: 0; left: 0; width: 50%; height: 100%; overflow: hidden; z-index: 2;"
+                                >
+                                    <img
+                                        id="fps-before-img"
+                                        src="/images/fps-168.png"
+                                        alt="Gameplay a 168 FPS antes do PeakFPS"
+                                        style="position: absolute; top: 0; left: 0; width: 200%; height: 100%; object-fit: cover; display: block; max-width: none;"
+                                        draggable="false"
+                                    />
+                                </div>
+
+                                <!-- LABEL BEFORE -->
+                                <div
+                                    style="position: absolute; top: 16px; left: 16px; display: inline-flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.1); border-radius: 9999px; padding: 6px 12px; pointer-events: none; z-index: 5;"
+                                >
+                                    <span style="width: 8px; height: 8px; border-radius: 50%; background: #ef4444; display: block;"></span>
+                                    <span style="font-size: 10px; font-family: Outfit, sans-serif; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #d4d4d8;">Before · 168 FPS</span>
+                                </div>
+
+                                <!-- LABEL AFTER -->
+                                <div
+                                    style="position: absolute; top: 16px; right: 16px; display: inline-flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); border: 1px solid rgba(0,255,102,0.4); border-radius: 9999px; padding: 6px 12px; pointer-events: none; z-index: 5;"
+                                >
+                                    <span style="width: 8px; height: 8px; border-radius: 50%; background: #00ff66; display: block;"></span>
+                                    <span style="font-size: 10px; font-family: Outfit, sans-serif; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #00ff66;">After · 255 FPS</span>
+                                </div>
+
+                                <!-- LINHA DIVISÓRIA -->
+                                <div
+                                    id="fps-divider"
+                                    style="position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,0.9); box-shadow: 0 0 20px rgba(0,255,102,0.6); pointer-events: none; z-index: 8; left: 50%;"
+                                ></div>
+
+                                <!-- HANDLE (botão para arrastar) -->
+                                <div
+                                    id="fps-slider-handle"
+                                    style="position: absolute; top: 50%; width: 48px; height: 48px; border-radius: 50%; background: #ffffff; border: 3px solid #00ff66; box-shadow: 0 0 30px rgba(0,255,102,0.5), 0 4px 15px rgba(0,0,0,0.3); cursor: ew-resize; z-index: 10; left: 50%; margin-left: -24px; margin-top: -24px; display: flex; align-items: center; justify-content: center;"
+                                >
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" style="display: block;">
+                                        <path d="M9 6L4 12L9 18" stroke="#1a1a2e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M15 6L20 12L15 18" stroke="#1a1a2e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <!-- Legendas + Ganho -->
+                            <div
+                                class="mt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-display uppercase tracking-widest"
+                            >
+                                <div class="text-zinc-500">
+                                    Stutter & Input Lag Visíveis
+                                </div>
+                                <div
+                                    class="inline-flex items-center gap-2 bg-neon-green/10 border border-neon-green/30 text-neon-green rounded-full px-3 py-1 font-bold"
+                                >
+                                    <i class="ph-fill ph-trend-up"></i>
+                                    <span>+52% FPS</span>
+                                </div>
+                                <div class="text-neon-green font-bold">
+                                    Trave os Frames no Max
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Steps -->
+            <section class="py-32 px-6 relative" id="how-it-works">
+                <div
+                    class="max-w-7xl mx-auto text-center mb-20 reveal active"
+                    style="transition-delay: 200ms"
+                >
+                    <h2
+                        class="font-display font-bold text-4xl md:text-5xl text-white"
+                    >
+                        Em 3 Passos.
+                        <span class="text-zinc-600">Nada Mais.</span>
+                    </h2>
+                    <p class="text-zinc-400 mt-4">
+                        Sem tutoriais de 2 horas no YouTube. Sem risco de
+                        danificar o Windows.
+                    </p>
+                </div>
+
+                <div
+                    class="max-w-5xl mx-auto flex flex-col md:flex-row gap-8 relative items-start reveal active"
+                    style="transition-delay: 300ms"
+                >
+                    <!-- Connecting Line (Desktop) -->
+                    <div
+                        class="hidden md:block absolute top-12 left-0 w-full h-px bg-gradient-to-r from-transparent via-white/20 to-transparent z-0"
+                    ></div>
+
+                    <!-- Step 1 -->
+                    <div
+                        class="flex-1 flex flex-col items-center text-center relative z-10"
+                    >
+                        <div
+                            class="w-24 h-24 rounded-full bg-[#050505] border-2 border-white/10 flex items-center justify-center shadow-[0_0_30px_rgba(0,0,0,0.8)] mb-6"
+                        >
+                            <span
+                                class="text-3xl font-display font-bold text-zinc-500"
+                                >1</span
+                            >
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2">
+                            Instale
+                        </h3>
+                        <p class="text-sm text-zinc-400">
+                            Baixe o executável super leve (12MB). Sem bloatware
+                            atrelado.
+                        </p>
+                    </div>
+
+                    <!-- Step 2 -->
+                    <div
+                        class="flex-1 flex flex-col items-center text-center relative z-10"
+                    >
+                        <div
+                            class="w-24 h-24 rounded-full bg-[#050505] border-2 border-neon-blue/30 flex items-center justify-center shadow-[0_0_30px_rgba(0,240,255,0.1)] mb-6"
+                        >
+                            <i
+                                class="ph ph-magnifying-glass text-3xl text-neon-blue"
+                            ></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2">
+                            Análise de Hardware
+                        </h3>
+                        <p class="text-sm text-zinc-400">
+                            A IA do PeakFPS scaneia sua placa-mãe, CPU e
+                            gargalos de rede invisíveis.
+                        </p>
+                    </div>
+
+                    <!-- Step 3 -->
+                    <div
+                        class="flex-1 flex flex-col items-center text-center relative z-10"
+                    >
+                        <div
+                            class="w-24 h-24 rounded-full bg-[#050505] border-2 border-neon-green/50 flex items-center justify-center shadow-[0_0_40px_rgba(0,255,102,0.2)] mb-6"
+                        >
+                            <i
+                                class="ph-fill ph-lightning text-3xl text-neon-green"
+                            ></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2">
+                            Aplique com 1 Clique
+                        </h3>
+                        <p class="text-sm text-zinc-400">
+                            Pressione Otimizar. Reinicie o PC. Inicie o jogo e
+                            sinta a diferença mecânica imediatamente.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Security Badge Segment -->
+                <div
+                    class="max-w-3xl mx-auto mt-20 p-6 rounded-2xl border border-white/5 bg-zinc-900/30 flex flex-col md:flex-row items-center gap-6 justify-center text-center md:text-left reveal active"
+                    style="transition-delay: 400ms"
+                >
+                    <i
+                        class="ph-fill ph-shield-check text-5xl text-zinc-700"
+                    ></i>
+                    <div>
+                        <h4 class="font-bold text-lg text-white">
+                            100% Seguro &amp; Anti-Cheat Compliant
+                        </h4>
+                        <p class="text-zinc-500 text-sm">
+                            Modificações via parâmetros oficiais do SO. Não
+                            injeta código em processos de jogos, garantindo
+                            compatibilidade total com Vanguard, EAC e BattlEye.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Pricing (SaaS Style) -->
+            <section
+                class="py-32 px-6 bg-zinc-950 border-t border-white/5 relative"
+                id="pricing"
+            >
+                <div
+                    class="max-w-7xl mx-auto mb-16 text-center reveal active"
+                    style="transition-delay: 0ms"
+                >
+                    <h2 class="font-display font-black text-4xl text-white">
+                        É Hora de Assumir o Controle.
+                    </h2>
+                    <p
+                        class="text-zinc-500 uppercase tracking-widest text-xs font-bold mt-4"
+                    >
+                        Invista no seu Setup sem trocar de Peças
+                    </p>
+                </div>
+
+                <!-- Single centered pricing block based on reference structure preferring high conversion over multiple choices -->
+                <div
+                    class="max-w-3xl mx-auto reveal glass-panel rounded-[2rem] p-1 border-t border-neon-green/30 relative active"
+                    style="transition-delay: 100ms"
+                >
+                    <div
+                        class="absolute -top-[1px] left-1/2 -translate-x-1/2 w-1/2 h-[1px] bg-gradient-to-r from-transparent via-neon-green to-transparent"
+                    ></div>
+
+                    <div
+                        class="bg-[#050505] rounded-[1.8rem] p-8 md:p-12 flex flex-col md:flex-row gap-12 items-center"
+                    >
+                        <div class="flex-1 text-center md:text-left">
+                            <div
+                                class="inline-flex px-3 py-1 bg-white/5 rounded-full text-xs font-bold font-display uppercase tracking-widest text-white mb-6 border border-white/10"
+                            >
+                                Licença Vitalícia
+                            </div>
+                            <h3
+                                class="text-4xl font-display font-bold text-white mb-2"
+                            >
+                                PeakFPS <span class="text-neon-green">PRO</span>
+                            </h3>
+                            <p class="text-zinc-400 text-sm mb-6">
+                                A ferramenta completa. Uso liberado em 1 Máquina
+                                para sempre com atualizações futuras de motor
+                                inclusas.
+                            </p>
+
+                            <ul
+                                class="flex flex-col gap-3 text-sm text-zinc-300"
+                            >
+                                <li class="flex items-center gap-3">
+                                    <i
+                                        class="ph-bold ph-check text-neon-green"
+                                    ></i>
+                                    Otimização Global de Windows
+                                </li>
+                                <li class="flex items-center gap-3">
+                                    <i
+                                        class="ph-bold ph-check text-neon-green"
+                                    ></i>
+                                    Fixador de Input Lag Habilitado
+                                </li>
+                                <li class="flex items-center gap-3">
+                                    <i
+                                        class="ph-bold ph-check text-neon-green"
+                                    ></i>
+                                    Estabilizador de Rede Integrado
+                                </li>
+                                <li class="flex items-center gap-3">
+                                    <i
+                                        class="ph-bold ph-check text-neon-green"
+                                    ></i>
+                                    Criação de Ponto de Restauração Automático
+                                </li>
+                                <li
+                                    class="flex items-center gap-3 text-zinc-600"
+                                >
+                                    <i
+                                        class="ph-bold ph-check text-zinc-600"
+                                    ></i>
+                                    Suporte Dedicado no Discord
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div
+                            class="w-full md:w-auto bg-zinc-900/50 rounded-2xl p-8 border border-white/5 text-center flex flex-col justify-center items-center h-full min-w-[300px]"
+                        >
+                            <div
+                                class="text-sm font-bold text-zinc-500 line-through mb-1"
+                            >
+                                R$ 199,00
+                            </div>
+                            <div
+                                class="text-5xl font-display font-black text-white mb-1 tracking-tighter"
+                            >
+                                R$ 97<span
+                                    class="text-2xl text-zinc-500 font-normal"
+                                    >,00</span
+                                >
+                            </div>
+                            <div
+                                class="text-xs text-neon-green font-bold uppercase tracking-widest mb-8"
+                            >
+                                Pagamento Único
+                            </div>
+
+                            <button
+                                class="w-full btn-primary py-4 rounded-xl font-bold font-display text-lg tracking-wide shadow-[0_0_20px_rgba(0,255,102,0.2)]"
+                            >
+                                Comprar e Baixar
+                            </button>
+                            <div
+                                class="mt-4 flex items-center justify-center gap-2 text-xs text-zinc-500"
+                            >
+                                <i
+                                    class="ph-fill ph-lock-key text-zinc-400"
+                                ></i>
+                                Checkout Seguro Segro
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-zinc-950 border-t border-white/5 py-12 px-6">
+            <div
+                class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6"
+            >
+                <div class="flex items-center gap-2 opacity-50">
+                    <div
+                        class="w-6 h-6 rounded bg-zinc-800 flex items-center justify-center text-white font-bold text-xs"
+                    >
+                        P
+                    </div>
+                    <span
+                        class="font-display font-bold text-lg tracking-wide text-white"
+                        >PeakFPS</span
+                    >
+                </div>
+
+                <div class="flex items-center gap-6 text-sm text-zinc-600">
+                    <a
+                        href="#"
+                        class="hover:text-white transition-colors"
+                        rel="nofollow"
+                        >Termos de Serviço</a
+                    >
+                    <a
+                        href="#"
+                        class="hover:text-white transition-colors"
+                        rel="nofollow"
+                        >Política de Privacidade</a
+                    >
+                    <a
+                        href="#"
+                        class="hover:text-white transition-colors"
+                        rel="nofollow"
+                        >Contato</a
+                    >
+                </div>
+
+                <p class="text-zinc-700 text-xs">
+                    © 2024 PeakFPS Software. Todos os direitos reservados. Não
+                    afiliado à Riot Games, Valve ou Epic Games.
+                </p>
+            </div>
+        </footer>
+
+        <!--
+            Neutraliza a regra injetada pelo editor que zera
+            [style*='clip-path']. Carregado ANTES do nosso slider para que
+            a especificidade vença o `!important` do editor via regra mais
+            específica (.fps-divider com classe).
+        -->
+        <style id="fps-slider-shield">
+            /* Blindagem: nenhuma regra inline do editor afeta nosso slider */
+            #fps-slider-handle {
+                cursor: ew-resize !important;
+                touch-action: none !important;
+                pointer-events: auto !important;
+                z-index: 9999 !important;
+            }
+            #fps-slider-handle:hover {
+                box-shadow: 0 0 40px rgba(0,255,102,0.7), 0 4px 20px rgba(0,0,0,0.4) !important;
+            }
+            #fps-slider-handle:active {
+                box-shadow: 0 0 50px rgba(0,255,102,0.9), 0 4px 25px rgba(0,0,0,0.5) !important;
+            }
+            /* Fixa o container do comparator para permitir eventos de mouse */
+            #fps-comparator {
+                pointer-events: auto !important;
+                user-select: none !important;
+                -webkit-user-select: none !important;
+            }
+            #fps-slider {
+                pointer-events: auto !important;
+            }
+            #fps-before-wrap {
+                pointer-events: none !important;
+            }
+            #fps-divider {
+                pointer-events: none !important;
+            }
+            #fps-after-img, #fps-before-img {
+                pointer-events: none !important;
+                user-select: none !important;
+                -webkit-user-drag: none !important;
+            }
+            /* Garante que o handle sempre receba eventos */
+            #fps-slider-handle * {
+                pointer-events: none !important;
+            }
+        </style>
+
+        <!-- FPS Before/After Slider Controller -->
+        <script>
+// Slider Before/After - Versão Robusta com Debug
+(function() {
+    // Aguarda até que todos os elementos estejam disponíveis
+    function initSlider() {
+        var container = document.getElementById("fps-slider");
+        var handle = document.getElementById("fps-slider-handle");
+        var beforeWrap = document.getElementById("fps-before-wrap");
+        var divider = document.getElementById("fps-divider");
+        var comparator = document.getElementById("fps-comparator");
+
+        // Verifica se todos os elementos existem
+        if (!container || !handle || !beforeWrap || !comparator) {
+            console.warn("Slider: Alguns elementos não encontrados. Tentando novamente...");
+            setTimeout(initSlider, 100);
+            return;
+        }
+
+        console.log("✓ Slider: Todos os elementos encontrados. Inicializando...");
+
+        // Garante que o container e handle tenham pointer-events correto
+        // IMPORTANTE: beforeWrap deve ter pointer-events: none para que os
+        // eventos de mouse cheguem ao comparator/handle ao arrastar.
+        // Se beforeWrap capturar os eventos, o arraste falha porque a
+        // imagem "antes" cobre a metade esquerda com z-index: 2.
+        container.style.pointerEvents = 'auto';
+        handle.style.pointerEvents = 'auto';
+        comparator.style.pointerEvents = 'auto';
+        beforeWrap.style.pointerEvents = 'none';
+
+        var isDragging = false;
+        var containerRect = null;
+
+        // Função para obter coordenada X do evento (mouse ou touch)
+        function getClientX(e) {
+            if (e.clientX !== undefined) return e.clientX;
+            if (e.touches && e.touches[0]) return e.touches[0].clientX;
+            if (e.changedTouches && e.changedTouches[0]) return e.changedTouches[0].clientX;
+            return 0;
+        }
+
+        // Função para atualizar posição do slider
+        function updatePosition(clientX) {
+            containerRect = container.getBoundingClientRect();
+            if (containerRect.width > 0) {
+                // Calcula a posição relativa (0 a 1)
+                var relativeX = Math.max(0, Math.min(1, (clientX - containerRect.left) / containerRect.width));
+                var percentage = relativeX * 100;
+
+                // Atualiza a largura do before wrap (mostrando mais ou menos da imagem "antes")
+                beforeWrap.style.width = percentage + '%';
+
+                // Atualiza a posição do divisor e do handle
+                if (divider) divider.style.left = percentage + '%';
+                if (handle) handle.style.left = percentage + '%';
+            }
+        }
+
+        // Função para iniciar arraste
+        function startDrag(e) {
+            isDragging = true;
+            updatePosition(getClientX(e));
+            // Impede seleção de texto durante o arraste
+            e.preventDefault();
+        }
+
+        // Função para atualizar durante arraste
+        function drag(e) {
+            if (isDragging) {
+                updatePosition(getClientX(e));
+                e.preventDefault();
+            }
+        }
+
+        // Função para terminar arraste
+        function endDrag() {
+            isDragging = false;
+        }
+
+        // Adiciona event listeners para mouse
+        handle.addEventListener('mousedown', startDrag);
+        document.addEventListener('mousemove', drag);
+        document.addEventListener('mouseup', endDrag);
+
+        // Adiciona event listeners para touch
+        handle.addEventListener('touchstart', startDrag, { passive: false });
+        document.addEventListener('touchmove', drag, { passive: false });
+        document.addEventListener('touchend', endDrag);
+        document.addEventListener('touchcancel', endDrag);
+
+        // Permite arrastar clicando em qualquer lugar do comparator
+        comparator.addEventListener('mousedown', function(e) {
+            if (e.target !== handle) {
+                startDrag(e);
+            }
+        });
+        comparator.addEventListener('touchstart', function(e) {
+            if (e.target !== handle) {
+                startDrag(e);
+            }
+        }, { passive: false });
+
+        // Inicializa na posição central
+        function initPosition() {
+            containerRect = container.getBoundingClientRect();
+            if (containerRect.width > 0) {
+                updatePosition(containerRect.left + containerRect.width / 2);
+            } else {
+                setTimeout(initPosition, 50);
+            }
+        }
+        initPosition();
+
+        // Handle resize da janela
+        var resizeTimeout;
+        window.addEventListener('resize', function() {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(function() {
+                if (!isDragging) {
+                    containerRect = container.getBoundingClientRect();
+                    if (containerRect.width > 0) {
+                        var currentWidth = parseFloat(beforeWrap.style.width) || 50;
+                        updatePosition(containerRect.left + containerRect.width * currentWidth / 100);
+                    }
+                }
+            }, 100);
+        });
+
+        console.log("✓ Slider: Inicialização completa!");
+    }
+
+    // Inicia o slider quando o DOM estiver pronto
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initSlider);
+    } else {
+        initSlider();
+    }
+})();
+        </script>
+
+        <!-- PeakFPS API Client -->
+        <script src="js/api.js"></script>
+
+        <!-- PeakFPS Main Application -->
+        <script src="js/app.js"></script>
+
+        <!-- Initialize on load -->
+        <script>
+            // Ensure DOM is ready
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", () => {
+                    // Already handled in app.js
+                });
+            }
+        </script>
+    </body>
+</html>

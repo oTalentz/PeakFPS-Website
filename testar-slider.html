@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Slider - Arraste para Revelar</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #1a1a2e;
+            color: white;
+            padding: 20px;
+        }
+
+        .test-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #00ff66;
+        }
+
+        .instructions {
+            background: #2a2a3e;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        /* Estilos do Slider - Mesma estrutura do seu site */
+        #fps-slider {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            aspect-ratio: 16/9;
+            min-height: 360px;
+            pointer-events: auto !important;
+        }
+
+        #fps-comparator {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background-color: #0a0a0a;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            pointer-events: auto !important;
+            user-select: none !important;
+            -webkit-user-select: none !important;
+            touch-action: none;
+        }
+
+        #fps-after-img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            pointer-events: none !important;
+            user-select: none !important;
+        }
+
+        #fps-before-wrap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 50%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 2;
+            pointer-events: none !important;
+        }
+
+        #fps-before-img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 200%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            pointer-events: none !important;
+        }
+
+        #fps-divider {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: rgba(255,255,255,0.9);
+            box-shadow: 0 0 20px rgba(0,255,102,0.6);
+            pointer-events: none;
+            z-index: 8;
+            left: 50%;
+        }
+
+        #fps-slider-handle {
+            position: absolute;
+            top: 50%;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 3px solid #00ff66;
+            box-shadow: 0 0 30px rgba(0,255,102,0.5), 0 4px 15px rgba(0,0,0,0.3);
+            cursor: ew-resize;
+            z-index: 10;
+            left: 50%;
+            margin-left: -24px;
+            margin-top: -24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto !important;
+            touch-action: none !important;
+            transition: box-shadow 0.2s;
+        }
+
+        #fps-slider-handle:hover {
+            box-shadow: 0 0 40px rgba(0,255,102,0.7), 0 4px 20px rgba(0,0,0,0.4) !important;
+        }
+
+        #fps-slider-handle:active {
+            box-shadow: 0 0 50px rgba(0,255,102,0.9), 0 4px 25px rgba(0,0,0,0.5) !important;
+        }
+
+        #fps-slider-handle * {
+            pointer-events: none !important;
+        }
+
+        .label {
+            position: absolute;
+            top: 16px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 9999px;
+            padding: 6px 12px;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .label-left {
+            left: 16px;
+        }
+
+        .label-right {
+            right: 16px;
+            border-color: rgba(0,255,102,0.4);
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: block;
+        }
+
+        .dot-red { background: #ef4444; }
+        .dot-green { background: #00ff66; }
+
+        .label-text {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .label-text-before { color: #d4d4d8; }
+        .label-text-after { color: #00ff66; }
+
+        .status {
+            margin-top: 20px;
+            padding: 10px;
+            background: #3a3a5e;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>Teste: Arraste para Revelar</h1>
+
+        <div class="instructions">
+            <h3>Como testar:</h3>
+            <ol>
+                <li>Posicione o mouse sobre o círculo branco no meio da imagem</li>
+                <li>Clique e arraste para a esquerda ou direita</li>
+                <li>Também funciona com touch em dispositivos móveis</li>
+                <li>Você também pode clicar em qualquer lugar da imagem e arrastar</li>
+            </ol>
+            <p><strong>✓ Se funcionar aqui, o fix no seu site também deve funcionar!</strong></p>
+        </div>
+
+        <div id="fps-slider">
+            <div id="fps-comparator">
+                <!-- Camada DEPOIS (255 FPS) -->
+                <img id="fps-after-img" src="/Images/Depois - FPS - 255 FPS 3.png" alt="Depois - 255 FPS">
+
+                <!-- Camada ANTES (168 FPS) -->
+                <div id="fps-before-wrap">
+                    <img id="fps-before-img" src="/Images/Antes - FPS 1 - 168 FPS.png" alt="Antes - 168 FPS">
+                </div>
+
+                <!-- Label BEFORE -->
+                <div class="label label-left">
+                    <span class="dot dot-red"></span>
+                    <span class="label-text label-text-before">Before · 168 FPS</span>
+                </div>
+
+                <!-- Label AFTER -->
+                <div class="label label-right">
+                    <span class="dot dot-green"></span>
+                    <span class="label-text label-text-after">After · 255 FPS</span>
+                </div>
+
+                <!-- Linha Divisória -->
+                <div id="fps-divider"></div>
+
+                <!-- Handle -->
+                <div id="fps-slider-handle">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                        <path d="M9 6L4 12L9 18" stroke="#1a1a2e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M15 6L20 12L15 18" stroke="#1a1a2e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="status" id="status">
+            Status: Carregando...
+        </div>
+    </div>
+
+    <script>
+        // Slider Controller - Mesma lógica do seu site
+        (function() {
+            function initSlider() {
+                var container = document.getElementById("fps-slider");
+                var handle = document.getElementById("fps-slider-handle");
+                var beforeWrap = document.getElementById("fps-before-wrap");
+                var divider = document.getElementById("fps-divider");
+                var comparator = document.getElementById("fps-comparator");
+
+                if (!container || !handle || !beforeWrap || !comparator) {
+                    document.getElementById('status').textContent = 'Status: Elementos não encontrados!';
+                    return;
+                }
+
+                document.getElementById('status').textContent = '✓ Status: Slider carregado! Arraste o círculo branco.';
+
+                // Garante que os elementos tenham pointer-events correto
+                container.style.pointerEvents = 'auto';
+                handle.style.pointerEvents = 'auto';
+                comparator.style.pointerEvents = 'auto';
+                beforeWrap.style.pointerEvents = 'none';
+
+                var isDragging = false;
+
+                function getClientX(e) {
+                    if (e.clientX !== undefined) return e.clientX;
+                    if (e.touches && e.touches[0]) return e.touches[0].clientX;
+                    if (e.changedTouches && e.changedTouches[0]) return e.changedTouches[0].clientX;
+                    return 0;
+                }
+
+                function updatePosition(clientX) {
+                    var rect = container.getBoundingClientRect();
+                    if (rect.width > 0) {
+                        var relativeX = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+                        var percentage = relativeX * 100;
+                        beforeWrap.style.width = percentage + '%';
+                        if (divider) divider.style.left = percentage + '%';
+                        if (handle) handle.style.left = percentage + '%';
+                    }
+                }
+
+                function startDrag(e) {
+                    isDragging = true;
+                    updatePosition(getClientX(e));
+                    e.preventDefault();
+                }
+
+                function drag(e) {
+                    if (isDragging) {
+                        updatePosition(getClientX(e));
+                        e.preventDefault();
+                    }
+                }
+
+                function endDrag() {
+                    isDragging = false;
+                }
+
+                // Event listeners
+                handle.addEventListener('mousedown', startDrag);
+                document.addEventListener('mousemove', drag);
+                document.addEventListener('mouseup', endDrag);
+
+                handle.addEventListener('touchstart', startDrag, { passive: false });
+                document.addEventListener('touchmove', drag, { passive: false });
+                document.addEventListener('touchend', endDrag);
+                document.addEventListener('touchcancel', endDrag);
+
+                // Arraste clicando em qualquer lugar do comparator
+                comparator.addEventListener('mousedown', function(e) {
+                    if (e.target !== handle) {
+                        startDrag(e);
+                    }
+                });
+                comparator.addEventListener('touchstart', function(e) {
+                    if (e.target !== handle) {
+                        startDrag(e);
+                    }
+                }, { passive: false });
+
+                // Inicializa na posição central
+                function initPosition() {
+                    var rect = container.getBoundingClientRect();
+                    if (rect.width > 0) {
+                        updatePosition(rect.left + rect.width / 2);
+                    } else {
+                        setTimeout(initPosition, 50);
+                    }
+                }
+                initPosition();
+
+                // Handle resize
+                var resizeTimeout;
+                window.addEventListener('resize', function() {
+                    clearTimeout(resizeTimeout);
+                    resizeTimeout = setTimeout(function() {
+                        if (!isDragging) {
+                            var rect = container.getBoundingClientRect();
+                            if (rect.width > 0) {
+                                var currentWidth = parseFloat(beforeWrap.style.width) || 50;
+                                updatePosition(rect.left + rect.width * currentWidth / 100);
+                            }
+                        }
+                    }, 100);
+                });
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initSlider);
+            } else {
+                initSlider();
+            }
+        })();
+    </script>
+</body>
+</html>
